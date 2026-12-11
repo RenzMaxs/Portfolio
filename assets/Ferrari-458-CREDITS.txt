@@ -1,0 +1,12 @@
+Ferrari 458 Italia by vicent091036
+https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+
+Model licensed under Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Source used for this render
+https://threejs.org/examples/webgl_materials_car.html
+
+Portfolio adaptation: paint, glass, studio lighting, transparent render, road scene and driving animation.
+
+Driver view adaptation: interior camera framing, dashboard and steering wheel renders, materials, instruments and interactive mountain road.

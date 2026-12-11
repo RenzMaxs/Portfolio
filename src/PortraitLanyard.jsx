@@ -1,0 +1,249 @@
+import React, { useEffect, useRef, useState } from "react";
+
+const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
+
+export default function PortraitLanyard() {
+  const surface = useRef(null);
+  const badge = useRef(null);
+  const ribbon = useRef(null);
+  const dragged = useRef(false);
+  const [flipped, setFlipped] = useState(false);
+
+  useEffect(() => {
+    const stage = surface.current;
+    const card = badge.current;
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    let width,
+      height,
+      x = 0,
+      y = 0,
+      vx = 0,
+      vy = 0;
+    let pointer = null,
+      frame = 0,
+      previous = 0;
+    let visible = false,
+      introduced = false;
+
+    // The ribbon and the badge share their attachment point in stage coordinates.
+    function paint() {
+      const endX = 500 + (x / width) * 1000;
+      const endY = 200 + (y / height) * 1000;
+      ribbon.current.setAttribute(
+        "d",
+        `M 585 -35 C 575 44, ${endX - 30 - vx * 0.045} ${endY - 85}, ${endX} ${endY}`,
+      );
+      card.style.setProperty("--dx", x + "px");
+      card.style.setProperty("--dy", y + "px");
+      card.style.setProperty(
+        "--roll",
+        -6 - (x / width) * 40 - clamp(vx * 0.009, 6) + "deg",
+      );
+      card.style.setProperty("--yaw", (x / width) * 30 + "deg");
+    }
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previous = 0;
+    }
+    function rest() {
+      stop();
+      x = y = vx = vy = 0;
+      paint();
+    }
+    function step(now) {
+      const dt = Math.min((now - (previous || now - 16)) / 1000, 0.032);
+      previous = now;
+      vx += (-88 * x - 8.5 * vx) * dt;
+      vy += (-130 * y - 11 * vy) * dt;
+      x += vx * dt;
+      y += vy * dt;
+      paint();
+      if (Math.abs(x) + Math.abs(y) + Math.abs(vx) + Math.abs(vy) < 0.55)
+        rest();
+      else frame = requestAnimationFrame(step);
+    }
+    function swing() {
+      stop();
+      if (preference.matches || document.hidden || !visible) rest();
+      else frame = requestAnimationFrame(step);
+    }
+    function size() {
+      width = stage.clientWidth || 1;
+      height = stage.clientHeight || 1;
+      paint();
+    }
+    function grab(event) {
+      if (pointer || !event.isPrimary || event.button !== 0) return;
+      stop();
+      dragged.current = false;
+      pointer = {
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        x,
+        y,
+        time: event.timeStamp,
+      };
+      vx = vy = 0;
+      card.setPointerCapture(event.pointerId);
+    }
+    function move(event) {
+      if (pointer?.id !== event.pointerId) return;
+      const dx = event.clientX - pointer.startX,
+        dy = event.clientY - pointer.startY;
+      if (!dragged.current && Math.hypot(dx, dy) < 5) return;
+      dragged.current = true;
+      card.dataset.dragging = "true";
+      const dt = Math.max(8, event.timeStamp - pointer.time) / 1000;
+      const nextX = clamp(pointer.x + dx, width * 0.17);
+      const nextY = clamp(pointer.y + dy, height * 0.065);
+      vx = clamp((nextX - x) / dt, width * 1.4);
+      vy = clamp((nextY - y) / dt, height * 0.65);
+      x = nextX;
+      y = nextY;
+      pointer.time = event.timeStamp;
+      paint();
+    }
+    function release(event) {
+      if (pointer?.id !== event.pointerId) return;
+      if (event.timeStamp - pointer.time > 75 || event.type !== "pointerup")
+        vx = vy = 0;
+      pointer = null;
+      if (card.hasPointerCapture(event.pointerId))
+        card.releasePointerCapture(event.pointerId);
+      delete card.dataset.dragging;
+      swing();
+    }
+    function key(event) {
+      if (!["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) return;
+      event.preventDefault();
+      if (event.key === "Escape") {
+        setFlipped(false);
+        rest();
+        return;
+      }
+      vx = (event.key === "ArrowLeft" ? -1 : 1) * width * 0.83;
+      swing();
+    }
+    function reset() {
+      if (pointer) {
+        const id = pointer.id;
+        pointer = null;
+        if (card.hasPointerCapture(id)) card.releasePointerCapture(id);
+        delete card.dataset.dragging;
+      }
+      rest();
+    }
+    const resize = new ResizeObserver(size);
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) reset();
+      else if (!introduced) {
+        introduced = true;
+        vx = -width * 0.55;
+        swing();
+      }
+    });
+    size();
+    resize.observe(stage);
+    observer.observe(stage);
+    card.addEventListener("pointerdown", grab);
+    card.addEventListener("pointermove", move);
+    card.addEventListener("pointerup", release);
+    card.addEventListener("pointercancel", release);
+    card.addEventListener("lostpointercapture", release);
+    card.addEventListener("keydown", key);
+    preference.addEventListener("change", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      stop();
+      resize.disconnect();
+      observer.disconnect();
+      card.removeEventListener("pointerdown", grab);
+      card.removeEventListener("pointermove", move);
+      card.removeEventListener("pointerup", release);
+      card.removeEventListener("pointercancel", release);
+      card.removeEventListener("lostpointercapture", release);
+      card.removeEventListener("keydown", key);
+      preference.removeEventListener("change", reset);
+      document.removeEventListener("visibilitychange", reset);
+    };
+  }, []);
+
+  return (
+    <div className="lanyard-scene" ref={surface}>
+      <svg
+        className="lanyard-band"
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <path
+            id="strap-path"
+            ref={ribbon}
+            d="M585 -35 C575 44 470 115 500 200"
+          />
+        </defs>
+        <g fill="none" strokeLinecap="butt">
+          <use href="#strap-path" stroke="#0c0b12" strokeWidth="46" />
+          <use href="#strap-path" stroke="#aa97d5" strokeWidth="39" />
+          <use href="#strap-path" stroke="#302b41" strokeWidth="32" />
+          <use
+            href="#strap-path"
+            stroke="#c8b5f5"
+            strokeWidth="18"
+            strokeDasharray="3 7 3 30"
+          />
+        </g>
+      </svg>
+      <button
+        type="button"
+        className="pass"
+        ref={badge}
+        aria-label="Flip Rensford’s portrait badge"
+        aria-pressed={flipped}
+        aria-describedby="lanyard-help"
+        onClick={(event) => {
+          if (!dragged.current || event.detail === 0) setFlipped((v) => !v);
+          dragged.current = false;
+        }}
+      >
+        <span className="metal-clip" aria-hidden="true" />
+        <span className="pass-flipper">
+          <span className="pass-side pass-front" aria-hidden={flipped}>
+            <span className="pass-print">
+              <img src="assets/mark.svg" alt="" />
+              RDM <span>Portfolio</span>
+            </span>
+            <span className="pass-photo">
+              <img
+                className="face"
+                draggable="false"
+                src="assets/portrait.webp"
+                alt="Portrait of Rensford Dave Macas"
+                fetchPriority="high"
+              />
+            </span>
+            <span className="pass-name">Rensford Dave Macas</span>
+            <span className="pass-footer">
+              Software Engineer <i className="barcode" />
+            </span>
+          </span>
+          <span className="pass-side pass-back" aria-hidden={!flipped}>
+            <img src="assets/mark.svg" alt="" />
+            <strong>Off the clock.</strong>
+            <span>Landscape photography</span>
+            <span>Gym workouts</span>
+            <i className="barcode" />
+          </span>
+        </span>
+      </button>
+      <span id="lanyard-help" className="sr-only">
+        Drag to swing. Use the arrow keys to nudge the badge. Tap or press Enter
+        to flip it. The reverse lists landscape photography and gym workouts.
+      </span>
+    </div>
+  );
+}

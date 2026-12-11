@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "project": {
+    "name": "Rensford Dave Macas",
+    "productType": "Personal portfolio",
+    "stack": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "React"
+    ]
+  },
+  "sources": {
+    "tokens": [
+      "style.css"
+    ],
+    "components": [
+      "index.html",
+      "app.js",
+      "src/Portfolio.jsx",
+      "src/PortraitLanyard.jsx",
+      "src/react-bits",
+      "src/FieldCamera.js",
+      "src/SummaryDrive.js",
+      "src/21st/InterestMarquee.jsx"
+    ],
+    "assets": [
+      "assets/portrait.webp",
+      "assets/mark.svg",
+      "assets/audio/brooklynbloodpop-slowed.mp3",
+      "assets/ferrari-cockpit.webp",
+      "assets/ferrari-wheel.webp",
+      "assets/photos"
+    ],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "light and dark",
+    "colors": {
+      "background": "#131315",
+      "text": "#f4f2f0",
+      "accent": "#bfadff"
+    },
+    "typography": {
+      "display": "Barlow Semi Condensed ExtraBold Italic",
+      "body": "DM Sans"
+    },
+    "spacing": {},
+    "radius": {},
+    "shadows": {},
+    "motion": {
+      "lanyard": "Damped spring on release, tap or keyboard flip",
+      "projects": "Pointer-directed tilt and highlight",
+      "skills": "Sculpted keycaps travel into the switch plate",
+      "camera": "Scroll-driven three-part lens disassembly with a manual toggle and directional shadows",
+      "summary": "Scroll-controlled driver\u2019s view with steering and a replay that yields to page input",
+      "gallery": "Framed photographs tilt towards the pointer and settle on exit",
+      "scrollFade": "As the hero leaves the viewport, its headline and landscape fade. A theme-colored edge below the sticky navigation follows scroll position. Reduced motion keeps both effects off."
+    },
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [
+      "AnimatedContent",
+      "BranchedMenu",
+      "CardNav",
+      "Crosshair",
+      "DecryptedText",
+      "ElasticSlider",
+      "FolderFloat",
+      "LineSidebar",
+      "NeonGlyphs",
+      "ProfileCard",
+      "ScrollReveal",
+      "SpecularButton",
+      "SpotlightCard",
+      "Marquee"
+    ],
+    "preferredPrimitives": [],
+    "patterns": [
+      "Sticky navigation",
+      "Projected orbital background",
+      "Isometric skill keyboard",
+      "Draggable two-sided portrait badge"
+    ]
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [],
+  "evidence": [],
+  "generatedAt": "2026-12-10T16:46:18.547Z"
+}
