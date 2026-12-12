@@ -1,6 +1,6 @@
 // The interactive pieces share one React bundle. The page and its section
 // anchors remain regular HTML so direct links also work from a local file.
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import markPattern from "../assets/mark.svg";
 import storageSource from "../projects/storage.js" with { type: "text" };
@@ -18,7 +18,8 @@ import PortraitLanyard from "./PortraitLanyard";
 import { ShineBorder } from "./21st/ShineBorder";
 import { ScrollFadeEffect } from "./21st/ScrollFadeEffect";
 import InterestMarquee from "./21st/InterestMarquee";
-import CardNav from "./react-bits/CardNav";
+import "./motion";
+import "./SummaryDrive";
 import ScrollReveal from "./react-bits/ScrollReveal";
 import DecryptedText from "./react-bits/DecryptedText";
 import SpotlightCard from "./react-bits/SpotlightCard";
@@ -34,107 +35,6 @@ function subscribeTheme(notify) {
 }
 const readTheme = () => document.documentElement.dataset.theme || "dark";
 const useTheme = () => useSyncExternalStore(subscribeTheme, readTheme);
-
-const menuCards = [
-  {
-    label: "Profile",
-    links: [
-      { label: "Home", href: "#home" },
-      { label: "About me", href: "#about" },
-    ],
-  },
-  {
-    label: "Work",
-    links: [
-      { label: "Skills", href: "#skills" },
-      { label: "Projects", href: "#projects" },
-    ],
-  },
-  {
-    label: "Connect",
-    links: [
-      { label: "Summary", href: "#summary" },
-      { label: "Contact me", href: "#contact" },
-    ],
-  },
-];
-
-function Navigation() {
-  const theme = useTheme();
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("#home");
-  useEffect(() => {
-    const sections = [...document.querySelectorAll("main section[id]")];
-    let frame = 0;
-    function update() {
-      frame = 0;
-      const atBottom =
-        Math.ceil(scrollY + innerHeight) >=
-        document.documentElement.scrollHeight - 2;
-      const current = atBottom
-        ? sections.at(-1)
-        : sections
-            .filter(
-              (el) => el.getBoundingClientRect().top <= innerHeight * 0.36,
-            )
-            .at(-1);
-      setActive("#" + (current || sections[0]).id);
-    }
-    function queue() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    update();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-    };
-  }, []);
-  const items = menuCards.map((card) => ({
-    ...card,
-    links: card.links.map((link) => ({
-      ...link,
-      current: link.href === active,
-    })),
-  }));
-  return (
-    <CardNav
-      theme={theme}
-      surface="solid"
-      cardEffect="unfold"
-      intro={false}
-      open={open}
-      onOpenChange={setOpen}
-      items={items}
-      cardHeight={122}
-      maxWidth={1180}
-      logo={
-        <span className="brand">
-          <img src="assets/mark.svg" alt="" />
-          Renzo<span>.</span>
-        </span>
-      }
-      logoHref="#home"
-      logoAlt="Renzo home"
-      ariaLabel="Main navigation"
-      className="portfolio-nav"
-      style={{
-        "--cn-bar": "56px",
-        "--cn-radius": "10px",
-        "--cn-panel": "var(--bg)",
-        "--cn-shadow": "none",
-      }}
-      onLinkClick={(link, _item, event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-          return;
-        const destination = document.querySelector(link.href);
-        destination?.focus({ preventScroll: true });
-      }}
-    />
-  );
-}
 
 const categories = ["All projects", "Utilities", "Games", "Websites"];
 const projects = [
@@ -244,7 +144,7 @@ function ProjectGallery() {
           maxShift={5}
           itemGap={0}
           defaultActive={0}
-          accentColor="var(--lilac)"
+          accentColor="var(--action)"
           textColor="var(--muted)"
           markerColor="var(--control-line)"
           onItemClick={setFilter}
@@ -260,10 +160,10 @@ function ProjectGallery() {
             spread={85}
             lift={14}
             drift={0.2}
-            folderColor="#64557f"
-            frontColor="#b4a1d7"
-            labelColor="#211c2c"
-            paperColor="#ded6eb"
+            folderColor="#283b59"
+            frontColor="#aac9fa"
+            labelColor="#111622"
+            paperColor="#dae6f8"
             onSelect={download}
           />
         </div>
@@ -276,7 +176,7 @@ function ProjectGallery() {
               key={project.href}
               theme={theme}
               className="work-card"
-              spotlightColor={theme === "dark" ? "#beaaff" : "#684897"}
+              spotlightColor={theme === "dark" ? "#00d4ff" : "#004bc2"}
               intensity={0.3}
               borderGlow={0.85}
               style={{
@@ -297,7 +197,7 @@ function ProjectGallery() {
                   aria-hidden="true"
                 >
                   {project.illustration}
-                  {project.art === "fighter-art" && <ShineBorder aria-hidden="true" borderWidth={2} shineColor={["var(--lilac)", "var(--ink)"]} />}
+                  {project.art === "fighter-art" && <ShineBorder aria-hidden="true" borderWidth={2} shineColor={["var(--action)", "var(--ink)"]} />}
                 </div>
                 <div className="project-info">
                   <small>{project.type}</small>
@@ -343,7 +243,7 @@ function VolumeControl({ audio }) {
         maxStretch={16}
         valuePosition="none"
         formatValue={(n) => n + "%"}
-        rangeColor="var(--lilac)"
+        rangeColor="var(--action)"
         style={{ "--elastic-slider-hit": "44px" }}
       />
     </>
@@ -384,7 +284,7 @@ function ContactTree() {
       rowHeight={44}
       fontSize={16}
       color="var(--ink)"
-      accentColor="var(--lilac)"
+      accentColor="var(--action)"
       lineColor="var(--control-line)"
     />
   );
@@ -422,8 +322,8 @@ function GlyphField() {
     <NeonGlyphs
       colors={
         theme === "light"
-          ? ["#645294", "#8a69ba", "#565c94"]
-          : ["#b7a0ff", "#958dd1", "#dbbfff"]
+          ? ["#063b80", "#0066ff", "#007591"]
+          : ["#479aff", "#0066ff", "#00d4ff"]
       }
       lightMode={theme === "light"}
       characters="01<>/{}*"
@@ -454,7 +354,7 @@ mount(
   "skill-crosshair",
   <Crosshair
     containerRef={keyboardArea}
-    color="#bdabff"
+    color="#ff1e38"
     targetEffect="lock"
     targetSelector="button[data-skill]"
     opacity={0.72}
@@ -473,7 +373,7 @@ const interests = Array.from(document.querySelector(".marquee-set").children, it
 }));
 mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
 mount("interest-marquee", <InterestMarquee interests={interests} />);
-mount("navigation", <Navigation />);
+
 mount("lanyard", <PortraitLanyard />);
 mount("work-cards", <ProjectGallery />);
 
@@ -486,7 +386,7 @@ for (const line of document.querySelectorAll("#name > span")) {
       speed={35}
       maxIterations={7}
       useOriginalCharsOnly
-      scrambleColor="var(--lilac)"
+      scrambleColor="var(--action)"
     />,
   );
 }

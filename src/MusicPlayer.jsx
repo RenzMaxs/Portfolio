@@ -88,8 +88,8 @@ export default function MusicPlayer({ audio, theme, volumeControl }) {
   const playLabel = (playing ? "Pause " : failed ? "Retry " : "Play ") + track.title;
   return <>
     <SpecularButton id="sound" className="sound" size="sm" radius={24} proximity={80}
-      textColor={theme === "light" ? "#201d28" : "#f4f2f0"}
-      lineColor={theme === "light" ? "#8064aa" : "#bfadff"}
+      textColor={"var(--ink)"}
+      lineColor={theme === "light" ? "#004bc2" : "#00d4ff"}
       aria-pressed={playing} aria-label={playLabel} onClick={toggle}>
       <span className="sound-bars" aria-hidden="true"><i/><i/><i/><i/><i/></span>
       <span className="sound-label">{failed ? "Retry sound" : playing ? "Sound on" : "Sound off"}</span>

@@ -318,11 +318,9 @@ document.addEventListener("visibilitychange", scheduleRole);
 scheduleRole();
 
 const photoGallery = document.getElementById("photo-gallery");
-let galleryTrigger;
 document.addEventListener("click", event => {
   const trigger = event.target.closest("[data-photo-gallery]");
   if (trigger && !photoGallery.open) {
-    galleryTrigger = trigger;
     photoGallery.showModal();
   }
 });
@@ -332,7 +330,6 @@ photoGallery.addEventListener("click", event => {
   if (event.clientX < rect.left || event.clientX > rect.right ||
       event.clientY < rect.top || event.clientY > rect.bottom) photoGallery.close();
 });
-photoGallery.addEventListener("close", () => galleryTrigger?.focus({preventScroll: true}));
 
 for (const print of photoGallery.querySelectorAll("figure")) {
   print.addEventListener("pointermove", event => {

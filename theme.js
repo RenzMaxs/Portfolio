@@ -18,7 +18,7 @@
     const theme = preference ?? (system.matches ? "dark" : "light");
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]').content =
-      theme === "dark" ? "#131315" : "#faf8f5";
+      theme === "dark" ? "#040508" : "#f6f8fc";
     if (toggle) {
       toggle.setAttribute("aria-checked", String(theme === "dark"));
       toggle.title = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";

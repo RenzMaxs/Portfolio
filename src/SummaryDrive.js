@@ -1,3 +1,5 @@
+import { gsap } from "gsap";
+import { jumpTo } from "./motion";
 // One route coordinate drives the road, wheel, odometer and replay. Normal
 // scrolling stays native so touch, trackpad and keyboard all scrub the same trip.
 (() => {
@@ -204,7 +206,7 @@
   }
   function queue() {
     if (visible && !queued && !replayFrame)
-      queued = requestAnimationFrame(refresh);
+      queued = gsap.ticker.add(refresh, true);
   }
   function measure() {
     const instruction = section.querySelector("#drive-instructions");
@@ -269,34 +271,33 @@
   });
 
   function stopReplay() {
-    if (replayFrame) cancelAnimationFrame(replayFrame);
+    if (replayFrame) gsap.ticker.remove(replayFrame);
     replayFrame = 0;
   }
   function play() {
     stopReplay();
     steering = 0;
     if (queued) {
-      cancelAnimationFrame(queued);
+      gsap.ticker.remove(queued);
       queued = 0;
     }
     measure();
     const animatePage = !reduced.matches;
     const start = performance.now();
-    function step(now) {
+    function step() {
+      const now = performance.now();
       const t = clamp((now - start) / 4800, 0, 1);
       const value = t * t * (3 - 2 * t);
       if (animatePage)
-        window.scrollTo({
-          top: trackStart + value * trackLength,
-          behavior: "instant",
-        });
+        jumpTo(trackStart + value * trackLength);
       paint(value);
-      replayFrame = t < 1 ? requestAnimationFrame(step) : 0;
+      if (t >= 1) stopReplay();
     }
-    if (animatePage) window.scrollTo({ top: trackStart, behavior: "instant" });
+    if (animatePage) jumpTo(trackStart);
     paint(0);
-    replayFrame = requestAnimationFrame(step);
+    replayFrame = gsap.ticker.add(step);
   }
+  document.addEventListener("portfolio:navigate", stopReplay);
   replay.addEventListener("click", play);
   // Yield immediately when the visitor resumes controlling the page.
   for (const name of ["wheel", "touchmove"])

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#131315" />
+    <meta name="theme-color" content="#040508" />
     <meta
       name="description"
       content="Rensford Dave Macas, Full-Stack Software Engineer. Explore my projects, skills, and the things I do away from the keyboard."
@@ -12,14 +12,15 @@
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <script src="theme.js"></script>
     <link rel="stylesheet" href="assets/portfolio.css" />
+    <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="style.css" />
     <script src="app.js" defer></script>
-    <script src="src/SummaryDrive.js" defer></script>
+
     <script src="assets/portfolio.js" defer></script>
     <script src="assets/field-camera.js" defer></script>
   </head>
   <body>
-    <dialog id="welcome" aria-label="Loading portfolio">
+    <dialog data-lenis-prevent id="welcome" aria-label="Loading portfolio">
       <div class="welcome-inner">
         <div class="welcome-frame">
           <div class="welcome-landscape" aria-hidden="true"></div>
@@ -70,8 +71,9 @@
     <header class="topbar">
       <div class="shell header-inner">
         <div id="navigation">
-          <a href="#home" class="brand" aria-label="Renzo home">Renzo.</a>
+          <a href="#home" class="brand" aria-label="Renzo home"><img src="assets/mark.svg" alt="" />Renzo<span>.</span></a>
         </div>
+        <span class="hud-clock" aria-label="Philippine time"><b id="clock"></b> UTC+8</span>
         <div class="tools">
           <button
             class="theme-toggle"
@@ -95,7 +97,7 @@
             </span>
           </button>
           <div id="playback-control"></div>
-          <details class="volume-menu">
+          <details class="volume-menu" data-lenis-prevent>
             <summary aria-label="Music player and playlist" title="Music player and playlist">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -112,9 +114,17 @@
         preload="none"
       ></audio>
       <span class="sr-only" id="audio-status" role="status"></span>
+      <div class="reading-progress" aria-hidden="true"><i></i></div>
       <div id="scroll-fade-edge" aria-hidden="true"></div>
     </header>
-    <main id="main">
+    <nav class="hud" aria-label="Portfolio sections">
+      <a href="#home" aria-current="location" aria-label="01 Hero"><i class="hud-indicator" aria-hidden="true"></i><span class="hud-number">01</span><span class="hud-label">Hero</span></a>
+      <a href="#about" aria-label="02 About"><span class="hud-number">02</span><span class="hud-label">About</span></a>
+      <a href="#skills" aria-label="03 Toolkit"><span class="hud-number">03</span><span class="hud-label">Toolkit</span></a>
+      <a href="#projects" aria-label="04 Selected Work"><span class="hud-number">04</span><span class="hud-label">Selected Work</span></a>
+      <a href="#contact" aria-label="05 Contact"><span class="hud-number">05</span><span class="hud-label">Contact</span></a>
+    </nav>
+    <main id="main" class="ambient-mesh">
       <section id="home" tabindex="-1" aria-labelledby="name">
         <div class="field-panel">
           <div class="field-landscape" aria-hidden="true"></div>
@@ -202,9 +212,6 @@
               ><span
                 ><svg><use href="#down" /></svg></span
               >Scroll to explore</a
-            ><span class="location"
-              ><svg><use href="#globe" /></svg> Philippine time
-              <b id="clock">UTC+8</b></span
             >
           </div>
         </div>
@@ -243,7 +250,7 @@
         </div>
         <div id="profile-display"></div>
       </section>
-      <section class="section skills-section" id="skills" tabindex="-1">
+      <section class="section skills-section carbon-grid" id="skills" tabindex="-1">
         <div class="shell">
           <div class="section-heading">
             <div class="eyebrow"><i></i> Skills</div>
@@ -459,7 +466,7 @@
         </div>
       </section>
     </main>
-    <dialog id="photo-gallery" aria-labelledby="photo-gallery-title">
+    <dialog data-lenis-prevent id="photo-gallery" aria-labelledby="photo-gallery-title">
       <div class="gallery-bar">
         <h2 id="photo-gallery-title">Landscape <em>photography</em></h2>
         <form method="dialog"><button class="gallery-close" aria-label="Close gallery" autofocus>×</button></form>

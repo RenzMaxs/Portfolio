@@ -12,7 +12,7 @@
   },
   "sources": {
     "tokens": [
-      "style.css"
+      "tokens.css"
     ],
     "components": [
       "index.html",
@@ -44,9 +44,11 @@
   "design": {
     "colorMode": "light and dark",
     "colors": {
-      "background": "#131315",
-      "text": "#f4f2f0",
-      "accent": "#bfadff"
+      "background": "#040508",
+      "text": "#F4F6FA",
+      "accent": "#FF1E38",
+      "secondary": "#0066FF",
+      "focus": "#00D4FF"
     },
     "typography": {
       "display": "Barlow Semi Condensed ExtraBold Italic",
@@ -88,7 +90,7 @@
     ],
     "preferredPrimitives": [],
     "patterns": [
-      "Sticky navigation",
+      "Floating desktop HUD rail and mobile bottom dock",
       "Projected orbital background",
       "Isometric skill keyboard",
       "Draggable two-sided portrait badge"

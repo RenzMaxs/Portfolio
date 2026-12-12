@@ -103,7 +103,7 @@ for (const element of [header, panel, home]) layout.observe(element);
 window.addEventListener(
   "scroll",
   () => {
-    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => readScroll());
+    if (!scrollFrame) scrollFrame = window.portfolioFrame(() => readScroll());
   },
   { passive: true },
 );
@@ -464,7 +464,7 @@ function createScene(gl) {
     visible = false;
   function schedule() {
     if (!contextLost && !frame && visible && !document.hidden && !stage.hidden)
-      frame = requestAnimationFrame(draw);
+      frame = window.portfolioFrame(draw);
   }
   function draw(now) {
     frame = 0;
