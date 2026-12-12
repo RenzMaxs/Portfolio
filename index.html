@@ -19,6 +19,18 @@
     <script src="assets/field-camera.js" defer></script>
   </head>
   <body>
+    <dialog id="welcome" aria-label="Loading portfolio">
+      <div class="welcome-inner">
+        <div class="welcome-frame">
+          <div class="welcome-landscape" aria-hidden="true"></div>
+          <div class="welcome-register" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="greeting-line"><div class="welcome-word" id="greeting" lang="de">Hallo</div></div>
+          <div class="frame-caption" aria-hidden="true"><span id="welcome-language">Deutsch</span><span id="frame-count">01 / 05</span></div>
+        </div>
+        <div class="welcome-progress"><progress id="load-progress" max="100" value="0" aria-label="Loading portfolio"></progress><span id="load-percent" aria-hidden="true">0%</span></div>
+      </div>
+    </dialog>
+    <script src="welcome.js"></script>
     <a class="skip" href="#main">Skip to content</a>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24">
@@ -58,7 +70,7 @@
     <header class="topbar">
       <div class="shell header-inner">
         <div id="navigation">
-          <a href="#home" class="brand" aria-label="RDM home">RDM.</a>
+          <a href="#home" class="brand" aria-label="Renzo home">Renzo.</a>
         </div>
         <div class="tools">
           <button
@@ -84,10 +96,10 @@
           </button>
           <div id="playback-control"></div>
           <details class="volume-menu">
-            <summary aria-label="Music volume settings" title="Music volume">
+            <summary aria-label="Music player and playlist" title="Music player and playlist">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
-                  d="M4 9h4l5-4v14l-5-4H4zM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"
+                  d="M3 6h15M3 11h10M3 16h7m7-5 5 3-5 3z"
                 />
               </svg>
             </summary>
@@ -97,11 +109,10 @@
       </div>
       <audio
         id="music"
-        src="assets/audio/brooklynbloodpop-slowed.mp3"
-        loop
         preload="none"
       ></audio>
       <span class="sr-only" id="audio-status" role="status"></span>
+      <div id="scroll-fade-edge" aria-hidden="true"></div>
     </header>
     <main id="main">
       <section id="home" tabindex="-1" aria-labelledby="name">
@@ -140,7 +151,7 @@
                 id="field-camera"
                 data-open="false"
                 role="img"
-                aria-label="A silver RDM rangefinder camera with a detachable three-part lens"
+                aria-label="A silver Renzo rangefinder camera with a detachable three-part lens"
               >
                 <canvas aria-hidden="true"></canvas>
               </div>
@@ -162,7 +173,7 @@
               </div>
               <figcaption class="field-caption">
                 <span class="scene-hint" aria-live="polite"
-                  >RDM field camera</span
+                  >Renzo field camera</span
                 >
                 <div class="field-controls">
                   <button
@@ -418,8 +429,8 @@
             <div class="summary-prose">
               <p>
                 I’m Rensford, a BSIT student and full-stack software engineer.
-                My calculator remembers where you left off, my game keeps score,
-                and Quintet lives on GitHub Pages.
+                I built a calculator that remembers your work, two browser games,
+                and Quintet on GitHub Pages.
               </p>
               <p>
                 When I close the editor, I’m usually gaming, lifting, or looking

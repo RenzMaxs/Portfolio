@@ -215,7 +215,7 @@ export default function PortraitLanyard() {
           <span className="pass-side pass-front" aria-hidden={flipped}>
             <span className="pass-print">
               <img src="assets/mark.svg" alt="" />
-              RDM <span>Portfolio</span>
+              Renzo <span>Portfolio</span>
             </span>
             <span className="pass-photo">
               <img

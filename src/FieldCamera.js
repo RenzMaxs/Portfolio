@@ -53,7 +53,7 @@ function syncLens() {
   const label = open ? "Close lens" : "Explore lens";
   if (lensButton.lastElementChild.textContent !== label)
     lensButton.lastElementChild.textContent = label;
-  let caption = "RDM field camera";
+  let caption = "Renzo field camera";
   if (target > 0.12) caption = "Front glass and focusing ring";
   if (target > 0.45) caption = "Six-blade aperture";
   if (target > 0.77) caption = "Bayonet mount and contacts";
@@ -189,9 +189,9 @@ function createScene(gl) {
     ctx.font = type + " 85px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (str === "RDM") {
+    if (str === "Renzo") {
       ctx.scale(2.8, 1);
-      ctx.fillText(str, 384 / 2.8, 67);
+      ctx.fillText(str, 384 / 2.8, 67, 744 / 2.8);
     } else ctx.fillText(str, 384, 67, 744);
     const texture = new T.CanvasTexture(c);
     texture.colorSpace = T.SRGBColorSpace;
@@ -247,7 +247,7 @@ function createScene(gl) {
     0.86,
     0.632,
   );
-  label(rig, "RDM", 0.74, -1.22, 0.84, 0.562, "#292430", "900 italic");
+  label(rig, "Renzo", 0.74, -1.22, 0.84, 0.562, "#292430", "900 italic");
   label(rig, "FIELD OPTICS", 0.72, 1.26, -0.74, 0.576, "#d5ccd9");
   disk(rig, 0.29, 0.14, black, -1.27, 1.14, 0, false);
   disk(rig, 0.23, 0.055, alloy, -1.27, 1.23, 0, false);
@@ -405,7 +405,7 @@ function createScene(gl) {
     [0.54, 0.177],
   ])
     rim(front, radius, 0.009, edge, 0, 0, z);
-  label(front, "RDM   35 mm", 0.53, 0, 0.65, 0.154, "#dedbe6");
+  label(front, "Renzo   35 mm", 0.53, 0, 0.65, 0.154, "#dedbe6");
   label(front, "1 : 2.0", 0.38, 0, -0.64, 0.154, "#dedbe6");
   // Repeated engraved index marks on the focusing ring.
   const ticks = new T.InstancedMesh(

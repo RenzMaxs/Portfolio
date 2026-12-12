@@ -9,12 +9,14 @@ import gameSource from "../projects/rock-paper-scissors/Rock-Paper-Scissors.js" 
 import LineSidebar from "./react-bits/LineSidebar";
 import BranchedMenu from "./react-bits/BranchedMenu";
 import FolderFloat from "./react-bits/FolderFloat";
-import SpecularButton from "./react-bits/SpecularButton";
+import MusicPlayer from "./MusicPlayer";
 import Crosshair from "./react-bits/Crosshair";
 import NeonGlyphs from "./react-bits/NeonGlyphs";
 import ProfileCard from "./react-bits/ProfileCard";
 import AnimatedContent from "./react-bits/AnimatedContent";
 import PortraitLanyard from "./PortraitLanyard";
+import { ShineBorder } from "./21st/ShineBorder";
+import { ScrollFadeEffect } from "./21st/ScrollFadeEffect";
 import InterestMarquee from "./21st/InterestMarquee";
 import CardNav from "./react-bits/CardNav";
 import ScrollReveal from "./react-bits/ScrollReveal";
@@ -111,11 +113,11 @@ function Navigation() {
       logo={
         <span className="brand">
           <img src="assets/mark.svg" alt="" />
-          RDM<span>.</span>
+          Renzo<span>.</span>
         </span>
       }
       logoHref="#home"
-      logoAlt="RDM home"
+      logoAlt="Renzo home"
       ariaLabel="Main navigation"
       className="portfolio-nav"
       style={{
@@ -134,9 +136,11 @@ function Navigation() {
   );
 }
 
+const categories = ["All projects", "Utilities", "Games", "Websites"];
 const projects = [
   {
     name: "Calculator",
+    category: "Utilities",
     href: "projects/calculator/index.html",
     type: "JavaScript / Utility",
     description: "A pocket calculator with a persistent display.",
@@ -150,6 +154,7 @@ const projects = [
   },
   {
     name: "Rock Paper Scissors",
+    category: "Games",
     href: "projects/rock-paper-scissors/index.html",
     type: "JavaScript / Game",
     description: "Play the computer and keep track of every round.",
@@ -163,6 +168,7 @@ const projects = [
   },
   {
     name: "Quintet",
+    category: "Websites",
     href: "https://renzmaxs.github.io/quintet/",
     type: "Web / GitHub Pages",
     description: "Explore Quintet on GitHub Pages.",
@@ -175,6 +181,15 @@ const projects = [
         <b>↗</b>
       </>
     ),
+  },
+  {
+    name: "Breakwater Brawl",
+    category: "Games",
+    href: "projects/breakwater-brawl/index.html",
+    type: "Canvas / Arcade fighter",
+    description: "Face a rival on the docks in a timed, one-on-one arcade bout.",
+    art: "fighter-art",
+    illustration: <img src="projects/breakwater-brawl/cover.webp" alt="" loading="lazy" />,
   },
 ];
 function tiltProject(event) {
@@ -222,7 +237,7 @@ function ProjectGallery() {
       <aside className="work-index">
         <LineSidebar
           showIndex={false}
-          items={["All projects", "Utilities", "Games", "Websites"]}
+          items={categories}
           fontSize={0.94}
           markerLength={18}
           markerGap={7}
@@ -255,7 +270,7 @@ function ProjectGallery() {
       </aside>
       <div className="project-grid" aria-label="Filtered projects">
         {projects
-          .filter((_, index) => !filter || index + 1 === filter)
+          .filter(project => !filter || project.category === categories[filter])
           .map((project) => (
             <SpotlightCard
               key={project.href}
@@ -282,6 +297,7 @@ function ProjectGallery() {
                   aria-hidden="true"
                 >
                   {project.illustration}
+                  {project.art === "fighter-art" && <ShineBorder aria-hidden="true" borderWidth={2} shineColor={["var(--lilac)", "var(--ink)"]} />}
                 </div>
                 <div className="project-info">
                   <small>{project.type}</small>
@@ -424,60 +440,10 @@ function GlyphField() {
   );
 }
 
-function Playback({ audio }) {
+function PortfolioPlayer() {
   const theme = useTheme();
-  const [playing, setPlaying] = useState(!audio.paused);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    const sync = () => setPlaying(!audio.paused);
-    audio.addEventListener("play", sync);
-    audio.addEventListener("pause", sync);
-    return () => {
-      audio.removeEventListener("play", sync);
-      audio.removeEventListener("pause", sync);
-    };
-  }, [audio]);
-  async function toggle() {
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-    try {
-      await audio.play();
-      setError(false);
-    } catch {
-      setError(true);
-      document.getElementById("audio-status").textContent =
-        "Music could not play. Press the sound button to retry.";
-    }
-  }
-  return (
-    <SpecularButton
-      id="sound"
-      className="sound"
-      size="sm"
-      radius={24}
-      proximity={80}
-      textColor={theme === "light" ? "#201d28" : "#f4f2f0"}
-      lineColor={theme === "light" ? "#8064aa" : "#bfadff"}
-      aria-pressed={playing}
-      aria-label={
-        (playing ? "Pause" : "Play") + " BrooklynBloodPop (slowed + reverb)"
-      }
-      onClick={toggle}
-    >
-      <span className="sound-bars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="sound-label">
-        {error ? "Retry sound" : playing ? "Sound on" : "Sound off"}
-      </span>
-    </SpecularButton>
-  );
+  const audio = document.getElementById("music");
+  return <MusicPlayer audio={audio} theme={theme} volumeControl={<VolumeControl audio={audio} />} />;
 }
 
 function mount(id, component) {
@@ -500,22 +466,17 @@ mount(
 mount("profile-display", <Profile />);
 mount("contact-tree", <ContactTree />);
 mount("glyph-field", <GlyphField />);
-mount(
-  "playback-control",
-  <Playback audio={document.getElementById("music")} />,
-);
+mount("playback-control", <PortfolioPlayer />);
 const interests = Array.from(document.querySelector(".marquee-set").children, item => ({
   label: item.textContent,
   opensGallery: item.hasAttribute("data-photo-gallery"),
 }));
+mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
 mount("interest-marquee", <InterestMarquee interests={interests} />);
 mount("navigation", <Navigation />);
 mount("lanyard", <PortraitLanyard />);
 mount("work-cards", <ProjectGallery />);
-mount(
-  "volume-control",
-  <VolumeControl audio={document.getElementById("music")} />,
-);
+
 for (const line of document.querySelectorAll("#name > span")) {
   const text = line.textContent;
   createRoot(line).render(

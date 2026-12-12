@@ -22,15 +22,22 @@
       "src/react-bits",
       "src/FieldCamera.js",
       "src/SummaryDrive.js",
-      "src/21st/InterestMarquee.jsx"
+      "src/21st/InterestMarquee.jsx",
+      "src/21st/ScrollFadeEffect.tsx",
+      "src/21st/ShineBorder.tsx",
+      "projects/breakwater-brawl",
+      "welcome.js",
+      "src/MusicPlayer.jsx",
+      "src/playlist.json"
     ],
     "assets": [
       "assets/portrait.webp",
       "assets/mark.svg",
-      "assets/audio/brooklynbloodpop-slowed.mp3",
+      "assets/audio",
       "assets/ferrari-cockpit.webp",
       "assets/ferrari-wheel.webp",
-      "assets/photos"
+      "assets/photos",
+      "projects/breakwater-brawl/cover.webp"
     ],
     "instructions": []
   },
@@ -55,7 +62,8 @@
       "camera": "Scroll-driven three-part lens disassembly with a manual toggle and directional shadows",
       "summary": "Scroll-controlled driver\u2019s view with steering and a replay that yields to page input",
       "gallery": "Framed photographs tilt towards the pointer and settle on exit",
-      "scrollFade": "As the hero leaves the viewport, its headline and landscape fade. A theme-colored edge below the sticky navigation follows scroll position. Reduced motion keeps both effects off."
+      "scrollFade": "21st Scroll Fade Effect supplies the masked edge below the header. The headline and landscape fade on exit. Reduced motion disables both effects.",
+      "welcome": "Five greetings appear inside a landscape viewfinder before a shutter transition reveals the page. Reduced motion keeps the sequence static."
     },
     "density": "unknown"
   },
@@ -74,7 +82,9 @@
       "ScrollReveal",
       "SpecularButton",
       "SpotlightCard",
-      "Marquee"
+      "Marquee",
+      "ScrollFadeEffect",
+      "ShineBorder"
     ],
     "preferredPrimitives": [],
     "patterns": [
@@ -88,7 +98,9 @@
     "must": [],
     "avoid": []
   },
-  "decisions": [],
+  "decisions": [
+    "Use Renzo for the wordmark and nickname references."
+  ],
   "evidence": [],
   "generatedAt": "2026-12-10T16:46:18.547Z"
 }
