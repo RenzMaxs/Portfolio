@@ -1,6 +1,7 @@
 import * as T from "three";
 import { isSoftwareRenderer } from "./graphics";
 
+export const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const clamp = T.MathUtils.clamp;
 
@@ -24,7 +25,7 @@ function surface(canvas, create) {
     if (!visible || lost || !effect) return;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 2);
     renderer.setDrawingBufferSize(w, h, dpr);
     effect.resize(w, h, dpr);
     invalidate();
@@ -88,7 +89,7 @@ export function mountDepthField(panel) {
     const geometry = new T.BufferGeometry();
     const positions = [], diameters = [];
     // Project rows of registration points toward the ridgeline.
-    for (let row = 0; row < 28; row++) {
+    for (let row = 0; row < (compact.matches ? 22 : 28); row++) {
       for (let col = -32; col <= 32; col++) {
         positions.push(col * 0.64, -1.65, -3.3 - row * 0.64);
         diameters.push(0);
@@ -97,7 +98,7 @@ export function mountDepthField(panel) {
     // Fixed positions keep the same flecks in view after a resize.
     const random = T.MathUtils.seededRandom;
     random(37);
-    for (let i = 0; i < 240; i++) {
+    for (let i = 0; i < (compact.matches ? 180 : 240); i++) {
       const depth = 3 + random() * 10;
       positions.push((random() - .5) * depth * 2.8, (random() - .5) * depth, -depth);
       diameters.push(i % 7 ? 1.2 + random() * 3 : 10 + random() * 24);

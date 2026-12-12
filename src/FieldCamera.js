@@ -1,5 +1,5 @@
 import { createHighway } from "./Highway";
-import { mountDepthField, mountPortraitLens } from "./HeroOptics";
+import { compact, mountDepthField, mountPortraitLens } from "./HeroOptics";
 import { isSoftwareRenderer } from "./graphics";
 // A small rangefinder assembled along its optical axis. The same model supplies
 // the scroll sequence used on browsers without a WebGL context.
@@ -7,134 +7,12 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
-const stage = document.querySelector(".camera-stage");
-const host = document.querySelector(".field-object");
-const canvas = stage.querySelector("canvas");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
-const lensButton = document.querySelector("#lens-toggle");
-const passButton = document.querySelector("#pass-toggle");
-const portrait = document.querySelector(".portrait-stage");
-const hint = document.querySelector(".scene-hint");
 const home = document.querySelector("#home");
-const panel = home.querySelector(".field-panel");
-const header = document.querySelector(".topbar");
-// Share the Three.js bundle with the React badge.
-window.mountPortraitLens = mountPortraitLens;
-window.createHighway = createHighway;
-window.dispatchEvent(new Event("portfolio:highway"));
-const disposeDepth = mountDepthField(panel);
-const events = new AbortController();
-const options = { signal: events.signal };
-let target = 0;
-let scrollProgress = 0;
-let manual = null;
-let easeLens = false;
-let scrollFrame = 0;
-let renderUpdate = () => {};
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
-function syncLens() {
-  const pass = !portrait.hidden;
-  target = scrollProgress;
-  // A manual open stays open on a forward scroll. Reversing the scroll
-  // reassembles it over the distance back to the beginning (and vice versa).
-  if (motion.matches) {
-    target = manual?.value ?? 0;
-  } else if (manual?.value === 1) {
-    manual.anchor = Math.max(manual.anchor, scrollProgress);
-    target = manual.anchor ? scrollProgress / manual.anchor : 1;
-  } else if (manual) {
-    manual.anchor = Math.min(manual.anchor, scrollProgress);
-    target =
-      manual.anchor < 1
-        ? (scrollProgress - manual.anchor) / (1 - manual.anchor)
-        : 0;
-  }
-  const open = target >= 0.995;
-  const frame = Math.round(target * 8);
-  stage.dataset.open = String(frame === 8);
-  if (frame > 0 && frame < 8) {
-    // Seven intermediate views share a strip on systems without WebGL.
-    stage.dataset.posterFrame = String(frame);
-    stage.style.setProperty("--frame-position", ((frame - 1) / 6) * 100 + "%");
-  } else {
-    delete stage.dataset.posterFrame;
-  }
-  lensButton.setAttribute("aria-expanded", String(open));
-  const label = open ? "Close lens" : "Explore lens";
-  if (lensButton.lastElementChild.textContent !== label)
-    lensButton.lastElementChild.textContent = label;
-  let caption = "Renzo field camera";
-  if (target > 0.12) caption = "Front glass and focusing ring";
-  if (target > 0.45) caption = "Six-blade aperture";
-  if (target > 0.77) caption = "Bayonet mount and contacts";
-  if (open) caption = "Mount, aperture and front glass";
-  if (pass) caption = "Explore lens · Drag to swing · Tap to flip";
-  if (hint.textContent !== caption) hint.textContent = caption;
-  renderUpdate();
-}
-
-function readScroll(force = false) {
-  scrollFrame = 0;
-  const runway = home.offsetHeight - panel.offsetHeight;
-  const start = parseFloat(getComputedStyle(panel).top) || 0;
-  const bounds = home.getBoundingClientRect();
-  // Let the lens finish separating before the headline and landscape recede.
-  const exit = motion.matches ? 0 : T.MathUtils.clamp((innerHeight - bounds.bottom) / panel.offsetHeight, 0, 1);
-  const heroOpacity = (1 - exit).toFixed(3);
-  if (home.style.getPropertyValue("--hero-opacity") !== heroOpacity)
-    home.style.setProperty("--hero-opacity", heroOpacity);
-  const edge = motion.matches ? 0 : T.MathUtils.clamp(scrollY / 120, 0, 1);
-  const edgeOpacity = edge.toFixed(3);
-  if (header.style.getPropertyValue("--edge-opacity") !== edgeOpacity)
-    header.style.setProperty("--edge-opacity", edgeOpacity);
-  const next =
-    motion.matches || runway <= 0
-      ? 0
-      : T.MathUtils.clamp(
-          (start - bounds.top) / runway,
-          0,
-          1,
-        );
-  if (next === scrollProgress && !force) return;
-  if (next !== scrollProgress) easeLens = false;
-  if (!motion.matches && next !== scrollProgress && (next === 0 || next === 1))
-    manual = null;
-  scrollProgress = next;
-  syncLens();
-}
-function measure() {
-  home.style.setProperty("--header-height", header.offsetHeight + "px");
-  home.style.setProperty("--panel-height", panel.offsetHeight + "px");
-  readScroll(true);
-}
-const layout = new ResizeObserver(measure);
-for (const element of [header, panel, home]) layout.observe(element);
-window.addEventListener(
-  "scroll",
-  () => {
-    if (!scrollFrame) scrollFrame = window.portfolioFrame(() => readScroll());
-  },
-  { ...options, passive: true },
-);
-motion.addEventListener("change", measure, options);
-passButton.addEventListener("click", () => {
-  const pass = portrait.hidden;
-  passButton.setAttribute("aria-pressed", String(pass));
-  portrait.hidden = !pass;
-  stage.hidden = lensButton.hidden = pass;
-  passButton.lastElementChild.textContent = pass
-    ? "View camera"
-    : "Portrait pass";
-  syncLens();
-}, options);
-lensButton.addEventListener("click", () => {
-  easeLens = true;
-  manual = { value: target >= 0.995 ? 0 : 1, anchor: scrollProgress };
-  syncLens();
-}, options);
-measure();
-
-function createScene(gl) {
+function createScene(gl, stage, options, state) {
+  const canvas = gl.canvas;
+  const host = stage.parentElement;
   const renderer = new T.WebGLRenderer({
     canvas,
     context: gl,
@@ -484,12 +362,12 @@ function createScene(gl) {
     const dt = Math.min(0.05, (now - (last || now - 16)) / 1000);
     last = now;
     const t = motion.matches ? 1 : 1 - Math.exp(-dt * 8);
-    const open = target;
+    const open = state.target;
     const tx = motion.matches ? 0 : pointerX,
       ty = motion.matches ? 0 : pointerY;
     yaw += (tx - yaw) * t;
     pitch += (ty - pitch) * t;
-    progress = easeLens ? progress + (open - progress) * t : open;
+    progress = state.easeLens ? progress + (open - progress) * t : open;
     rig.rotation.set(
       0.23 + pitch * 0.12 + progress * 0.075,
       -0.45 - progress * 0.41 + yaw * 0.18,
@@ -522,7 +400,7 @@ function createScene(gl) {
     const w = stage.clientWidth,
       h = stage.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 1.6));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.z = Math.max(8.1, 10.15 / camera.aspect);
@@ -564,7 +442,7 @@ function createScene(gl) {
     }
   });
   visibility.observe(canvas);
-  renderUpdate = schedule;
+  state.schedule = schedule;
   resize();
   return () => {
     visible = false;
@@ -584,25 +462,42 @@ function createScene(gl) {
   };
 }
 
-let disposeCamera;
-const gl = canvas.getContext("webgl2", {
-  alpha: true,
-  antialias: true,
-  powerPreference: "low-power",
-  failIfMajorPerformanceCaveat: true,
-});
-if (gl && !isSoftwareRenderer(gl)) {
-  try {
-    disposeCamera = createScene(gl);
-  } catch (error) {
-    console.warn("Field camera still view enabled.", error);
-  }
-}
+// Keep the expensive environment map and camera model out of portrait mode.
+window.mountCamera = (stage, options) => {
+  const state = { target: 0, easeLens: false };
+  let dispose;
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || stage.hidden) return;
+    observer.disconnect();
+    const gl = stage.querySelector("canvas").getContext("webgl2", {
+      alpha: true, antialias: true, powerPreference: "low-power",
+      failIfMajorPerformanceCaveat: true,
+    });
+    if (!gl || isSoftwareRenderer(gl)) return;
+    try {
+      dispose = createScene(gl, stage, options, state);
+    } catch (error) {
+      console.warn("Field camera still view enabled.", error);
+    }
+  });
+  observer.observe(stage);
+  return {
+    update(target, easeLens) {
+      state.target = target;
+      state.easeLens = easeLens;
+      state.schedule?.();
+    },
+    dispose() {
+      observer.disconnect();
+      dispose?.();
+    },
+  };
+};
 
+window.mountPortraitLens = mountPortraitLens;
+window.createHighway = createHighway;
+window.dispatchEvent(new Event("portfolio:optics"));
+const disposeDepth = mountDepthField(home.querySelector(".field-panel"));
 window.addEventListener("pagehide", event => {
-  if (event.persisted) return;
-  events.abort();
-  layout.disconnect();
-  disposeCamera?.();
-  disposeDepth();
-}, options);
+  if (!event.persisted) disposeDepth();
+});

@@ -1,5 +1,3 @@
-"use strict";
-
 const $ = (selector) => document.querySelector(selector);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const volumeMenu = $(".volume-menu");
@@ -13,17 +11,19 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-const clock = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Manila",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
+requestAnimationFrame(() => {
+  const clock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Manila",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  function tick() {
+    $("#clock").textContent = clock.format(new Date());
+  }
+  tick();
+  setInterval(tick, 30000);
 });
-function tick() {
-  $("#clock").textContent = clock.format(new Date());
-}
-tick();
-setInterval(tick, 30000);
 
 const reveal = new IntersectionObserver(
   (entries) => {
@@ -42,6 +42,7 @@ document.querySelectorAll(".about-body").forEach((el) => reveal.observe(el));
 const canvas = $("#orbit");
 const ctx = canvas.getContext("2d");
 if (ctx) {
+  const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
   let visible = false,
     frame = 0,
     last = 0,
@@ -84,12 +85,13 @@ if (ctx) {
   }
   function refresh() {
     cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
     const rect = canvas.getBoundingClientRect(),
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      dpr = Math.min(devicePixelRatio || 1, compact.matches ? 1.5 : 2);
     canvas.width = Math.round(rect.width * dpr);
     canvas.height = Math.round(rect.height * dpr);
     draw();
-    if (visible && !document.hidden && !reduced.matches)
+    if (visible && !document.hidden && !reduced.matches && !compact.matches)
       frame = requestAnimationFrame(animate);
   }
   new ResizeObserver(refresh).observe(canvas);

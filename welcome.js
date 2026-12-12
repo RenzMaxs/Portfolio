@@ -1,6 +1,6 @@
-(() => {
+document.addEventListener("DOMContentLoaded", () => {
   const dialog = document.getElementById("welcome");
-  if (!dialog.showModal) return;
+  if (!dialog.close) return;
 
   const greetings = [
     ["de", "Hallo", "Deutsch"],
@@ -16,14 +16,16 @@
   const digits = [...document.querySelectorAll("#load-percent i")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const sessionKey = "renzo-aperture-seen";
-  let fast = false;
+  let seen = false;
   try {
-    fast = sessionStorage.getItem(sessionKey) === "1";
+    seen = sessionStorage.getItem(sessionKey) === "1";
     sessionStorage.setItem(sessionKey, "1");
   } catch {}
-  if (fast) dialog.dataset.fast = "";
+  if (seen || reduced.matches || location.hash) return;
+  const compact = matchMedia("(max-width: 768px), (pointer: coarse)").matches;
+  if (compact) dialog.dataset.fast = "";
 
-  const interval = fast ? 60 : reduced.matches ? 440 : 570;
+  const interval = compact ? 140 : 320;
   const start = performance.now();
   let index = 0;
   let frame;
@@ -49,7 +51,9 @@
     });
   }
 
+  const skip = new AbortController();
   function finish() {
+    skip.abort();
     cancelAnimationFrame(frame);
     if (dialog.open) dialog.close();
   }
@@ -68,7 +72,7 @@
           { transform: "translateY(28%)", textShadow: "-3px 0 var(--accent-red), 3px 0 var(--accent-cyan)" },
           { transform: "translateY(-3%)", textShadow: "2px 0 var(--accent-red), -2px 0 var(--accent-blue)", offset: .26 },
           { transform: "translateY(0)", textShadow: "0 0 transparent" },
-        ], { duration: fast ? 55 : 210, easing: "ease-out" });
+        ], { duration: compact ? 100 : 210, easing: "ease-out" });
       }
     }
 
@@ -79,15 +83,29 @@
       return;
     }
     dialog.dataset.opening = "";
+    if (compact) {
+      const x = innerWidth / 2, y = innerHeight / 2;
+      const mask = r => ({
+        clipPath: `path(evenodd, "M0 0 H${2*x} V${2*y} H0 Z M${x-r} ${y} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0 Z")`,
+      });
+      dialog.animate([mask(.1), mask(Math.hypot(x, y) + 2)], {
+        duration: 270, easing: "cubic-bezier(.77,0,.18,1)", fill: "forwards",
+      }).onfinish = finish;
+      return;
+    }
     // The early viewfinder also works if the main bundle fails to load.
     const event = new CustomEvent("portfolio:aperture", {
       cancelable: true,
-      detail: { fast, finish, start },
+      detail: { finish },
     });
     if (reduced.matches || document.dispatchEvent(event)) finish();
   }
 
-  dialog.showModal();
+  // Leave the document interactive and paintable underneath the viewfinder.
+  dialog.open = true;
+  for (const event of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"])
+    window.addEventListener(event, finish, { signal: skip.signal, passive: true });
+  reduced.addEventListener("change", finish, { signal: skip.signal });
   frame = requestAnimationFrame(advance);
-  window.addEventListener("pagehide", finish, { once: true });
-})();
+  window.addEventListener("pagehide", finish, { signal: skip.signal });
+});

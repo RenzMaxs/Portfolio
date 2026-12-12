@@ -1,18 +1,18 @@
 @font-face {
   font-family: Barlow Condensed;
-  src: url(assets/fonts/barlow-condensed-800.ttf) format("truetype");
+  src: url(assets/fonts/barlow-condensed-800.woff) format("woff");
   font-weight: 800;
   font-display: swap;
 }
 @font-face {
   font-family: DM Sans;
-  src: url(assets/fonts/dm-sans-400.ttf) format("truetype");
+  src: url(assets/fonts/dm-sans-400.woff) format("woff");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: DM Sans;
-  src: url(assets/fonts/dm-sans-600.ttf) format("truetype");
+  src: url(assets/fonts/dm-sans-600.woff) format("woff");
   font-weight: 600 900;
   font-display: swap;
 }
@@ -399,11 +399,6 @@ h1 b {
 .lanyard-band {
   pointer-events: none;
   overflow: visible;
-}
-.fallback-face {
-  position: absolute;
-  inset: auto 10% 0;
-  width: 80%;
 }
 @property --tilt-x { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --tilt-y { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -1371,7 +1366,7 @@ main section:focus:not(:focus-visible) {
 }
 @font-face {
   font-family: "Barlow Semi Condensed";
-  src: url(assets/fonts/barlow-semi-condensed-800-italic.ttf) format("truetype");
+  src: url(assets/fonts/barlow-semi-condensed-800-italic.woff) format("woff");
   font-weight: 800;
   font-style: italic;
   font-display: swap;
@@ -1553,7 +1548,7 @@ html:has(.studio[open]) { overflow: hidden; }
   border: 0; background: var(--bg-void); color: var(--text-primary); padding: 20px;
 }
 #welcome[open] { display: grid; place-items: center; }
-html:has(#welcome[open]) { overflow: hidden; }
+#welcome { position: fixed; z-index: 1000; pointer-events: none; }
 .welcome-inner { width: min(100%, 54rem); min-width: 0; }
 #playback-control { width: 144px; height: 44px; }
 #sound { width: 100%; white-space: nowrap; }
@@ -1700,7 +1695,7 @@ html:has(#welcome[open]) { overflow: hidden; }
 .hud-label { position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); padding: 4px 10px; border-radius: 4px; background: var(--panel); white-space: nowrap; font-size: 13px; opacity: 0; pointer-events: none; }
 .hud a:is(:hover,:focus-visible) .hud-label { opacity: 1; }
 .field-landscape { filter: saturate(.48); }
-.skills-section.carbon-grid { background-image: var(--carbon); background-size: 32px 32px; }
+.skills-section.carbon-grid { overflow-x: clip; background-image: var(--carbon); background-size: 32px 32px; }
 @media (max-width: 1050px) {
   #home .hero-foot { margin-bottom: var(--dock-space); }
   .hud { flex-direction: row; left: 50%; top: auto; bottom: max(8px,env(safe-area-inset-bottom)); transform: translateX(-50%); border-radius: 32px; }
@@ -1815,3 +1810,26 @@ html:has(#welcome[open]) { overflow: hidden; }
     transition: translate 170ms var(--ease);
   }
 }
+
+#sound.resume {
+  border-color: var(--accent-blue);
+  background: linear-gradient(105deg, var(--accent-red-glow), var(--accent-blue-glow));
+}
+.resume .sound-bars { color: var(--accent-red); }
+.resume .sound-label { font-size: 12px; letter-spacing: 0; }
+@media (max-width: 460px) {
+  #sound.resume .sound-label {
+    display: block;
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--accent-blue);
+    background: var(--bg-void);
+    color: var(--text-primary);
+  }
+}
+#home { --header-height: 77px; --panel-height: calc(100svh - var(--header-height)); }
+@media (max-width: 690px) { #home { --header-height: 64px; } }
+#welcome[data-fast] { background: color-mix(in srgb, var(--bg-void) 92%, transparent); }

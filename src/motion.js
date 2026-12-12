@@ -21,7 +21,7 @@ let selected = links[0];
 let sectionStarts = [];
 function syncPreference() {
   lenis?.destroy();
-  lenis = reduced.matches ? null : new Lenis({ autoRaf: false, syncTouch: false });
+  lenis = reduced.matches || matchMedia("(pointer: coarse)").matches ? null : new Lenis({ autoRaf: false, syncTouch: false });
   lenis?.on("scroll", ScrollTrigger.update);
 }
 syncPreference();
@@ -79,7 +79,7 @@ document.addEventListener("click", event => {
   const destination = document.getElementById(link.hash.slice(1));
   if (!destination || !destination.matches("section, main")) return;
   event.preventDefault();
-  document.dispatchEvent(new Event("portfolio:navigate"));
+  document.dispatchEvent(new CustomEvent("portfolio:navigate", { detail: destination }));
   if (location.hash !== link.hash) history.pushState(null, "", link.hash);
   destination.focus({ preventScroll: true });
   if (lenis) {

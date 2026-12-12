@@ -10,17 +10,13 @@
     />
     <title>Rensford Dave Macas — Portfolio</title>
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
-    <script src="theme.js"></script>
-    <link rel="preload" href="assets/fonts/dm-sans-400.ttf" as="font" crossorigin />
-    <link rel="preload" href="assets/fonts/dm-sans-600.ttf" as="font" crossorigin />
-    <link rel="preload" href="assets/fonts/barlow-semi-condensed-800-italic.ttf" as="font" crossorigin />
+    <script src="assets/startup.js"></script>
+    <link rel="preload" href="assets/fonts/dm-sans-400.woff" as="font" crossorigin />
+    <link rel="preload" href="assets/fonts/dm-sans-600.woff" as="font" crossorigin />
+    <link rel="preload" href="assets/fonts/barlow-semi-condensed-800-italic.woff" as="font" crossorigin />
     <link rel="stylesheet" href="assets/portfolio.css" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="style.css" />
-    <script src="app.js" defer></script>
-
-    <script src="assets/portfolio.js" defer></script>
-    <script src="assets/field-camera.js" defer></script>
   </head>
   <body>
     <dialog data-lenis-prevent id="welcome" aria-label="Loading portfolio">
@@ -34,7 +30,7 @@
         <div class="welcome-progress"><div id="load-progress" role="progressbar" aria-valuenow="0" aria-label="Loading portfolio"><i></i></div><span id="load-percent" aria-hidden="true"><i> </i><i> </i><i>0</i>%</span></div>
       </div>
     </dialog>
-    <script src="welcome.js"></script>
+
     <a class="skip" href="#main">Skip to content</a>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24">
@@ -114,7 +110,7 @@
       </div>
       <audio
         id="music"
-        preload="none"
+        preload="metadata"
       ></audio>
       <span class="sr-only" id="audio-status" role="status"></span>
       <div class="reading-progress" aria-hidden="true"><i></i></div>
@@ -163,14 +159,14 @@
             <figure class="field-object">
               <div
                 class="camera-stage"
-                id="field-camera"
+                id="field-camera" hidden
                 data-open="false"
                 role="img"
                 aria-label="A silver Renzo rangefinder camera with a detachable three-part lens"
               >
                 <canvas aria-hidden="true"></canvas>
               </div>
-              <div class="portrait-stage" id="portrait-pass" hidden>
+              <div class="portrait-stage" id="portrait-pass">
                 <div id="glyph-field" aria-hidden="true"></div>
                 <div class="art-grid"></div>
                 <span class="register tl"></span
@@ -179,20 +175,28 @@
                 ><span class="register br"></span>
                 <canvas id="orbit" aria-hidden="true"></canvas>
                 <div id="lanyard">
-                  <img
-                    class="fallback-face"
-                    src="assets/portrait.webp"
-                    alt="Rensford Dave Macas"
-                  />
+                  <div class="lanyard-scene">
+                    <div class="pass">
+                      <div class="pass-side pass-front">
+                        <span class="pass-print"><img src="assets/mark.svg" alt="" />Renzo <span>Portrait pass</span></span>
+                        <span class="pass-photo">
+                          <img class="face" src="assets/portrait.webp" alt="Rensford Dave Macas"
+                            width="1000" height="914" decoding="async" fetchpriority="high" />
+                        </span>
+                        <span class="pass-name">Rensford Dave Macas</span>
+                        <span class="pass-footer">Software Engineer <i class="barcode"></i></span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <figcaption class="field-caption">
                 <span class="scene-hint" aria-live="polite"
-                  >Renzo field camera</span
+                  >Explore lens · Drag to swing · Tap to flip</span
                 >
                 <div class="field-controls">
                   <button
-                    id="lens-toggle" data-reticle="VIEW"
+                    id="lens-toggle" hidden data-reticle="VIEW"
                     type="button"
                     aria-controls="field-camera"
                     aria-expanded="false"
@@ -204,9 +208,9 @@
                     id="pass-toggle" data-reticle="VIEW"
                     type="button"
                     aria-controls="portrait-pass"
-                    aria-pressed="false"
+                    aria-pressed="true"
                   >
-                    <span>Portrait pass</span>
+                    <span>View camera</span>
                   </button>
                 </div>
               </figcaption>
@@ -299,9 +303,9 @@
           <button class="studio-close" aria-label="Close gallery" autofocus>×</button>
         </div>
         <div class="film" aria-label="Photographs" role="group" aria-roledescription="carousel">
-          <figure><img loading="lazy" src="assets/photos/Blooms.webp" width="810" height="1440" alt="A single purple bloom framed by dark green leaves against a pale sky."><figcaption>Blooms</figcaption></figure>
-          <figure><img loading="lazy" src="assets/photos/Flowers.webp" width="1440" height="1080" alt="Lavender petals catch the sunlight among bright green leaves."><figcaption>Flowers</figcaption></figure>
-          <figure><img loading="lazy" src="assets/photos/little-things.webp" width="1080" height="1440" alt="Two black ants on opposite sides of a leaf beneath an orange stem."><figcaption>Little Things</figcaption></figure>
+          <figure><img loading="lazy" decoding="async" src="assets/photos/Blooms.webp" width="810" height="1440" alt="A single purple bloom framed by dark green leaves against a pale sky."><figcaption>Blooms</figcaption></figure>
+          <figure><img loading="lazy" decoding="async" src="assets/photos/Flowers.webp" width="1440" height="1080" alt="Lavender petals catch the sunlight among bright green leaves."><figcaption>Flowers</figcaption></figure>
+          <figure><img loading="lazy" decoding="async" src="assets/photos/little-things.webp" width="1080" height="1440" alt="Two black ants on opposite sides of a leaf beneath an orange stem."><figcaption>Little Things</figcaption></figure>
         </div>
         <div class="film-controls">
           <button aria-label="Previous photograph">←</button>

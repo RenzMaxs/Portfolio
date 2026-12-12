@@ -12,11 +12,11 @@ export default function PortraitLanyard() {
   useEffect(() => {
     let dispose;
     const mount = () => { dispose = window.mountPortraitLens?.(badge.current); };
-    // Both scripts are deferred, but React may commit before the Three bundle.
+    // The badge can commit before or after the idle Three.js download.
     if (window.mountPortraitLens) mount();
-    else document.addEventListener("DOMContentLoaded", mount, { once: true });
+    else window.addEventListener("portfolio:optics", mount, { once: true });
     const cleanup = () => {
-      document.removeEventListener("DOMContentLoaded", mount);
+      window.removeEventListener("portfolio:optics", mount);
       window.removeEventListener("pagehide", onHide);
       dispose?.();
       dispose = null;
@@ -158,7 +158,7 @@ export default function PortraitLanyard() {
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (!visible) reset();
-      else if (!introduced) {
+      else if (!introduced && !matchMedia("(max-width: 768px), (pointer: coarse)").matches) {
         introduced = true;
         vx = -width * 0.55;
         swing();
@@ -242,7 +242,7 @@ export default function PortraitLanyard() {
                 draggable="false"
                 src="assets/portrait.webp"
                 alt="Portrait of Rensford Dave Macas"
-                fetchPriority="high"
+                width="1000" height="914" decoding="async" fetchPriority="high"
               />
               <canvas className="lens-plane" aria-hidden="true" />
               <svg className="lens-frame" aria-hidden="true" viewBox="0 0 100 91.4">

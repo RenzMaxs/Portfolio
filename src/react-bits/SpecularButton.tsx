@@ -260,6 +260,7 @@ const SpecularButton = ({
   useEffect(() => {
     const button = buttonRef.current;
     const canvas = canvasRef.current;
+    if (matchMedia("(pointer: coarse)").matches) return;
     const gl = canvas?.getContext('webgl2', {
       alpha: true,
       premultipliedAlpha: true,
@@ -403,7 +404,7 @@ const SpecularButton = ({
       view.ratio = Math.min(window.devicePixelRatio || 1, 3);
       canvas.width = Math.max(1, Math.round((view.width + PAD * 2) * view.ratio));
       canvas.height = Math.max(1, Math.round((view.height + PAD * 2) * view.ratio));
-      if (state.ready) draw(settingsRef.current);
+      if (visible && state.ready) draw(settingsRef.current);
       wake();
     };
 

@@ -97,9 +97,9 @@ function Artwork({ project }) {
       <svg viewBox="0 0 64 64"><path d="M14 37V24a5 5 0 0 1 10 0v6-12a5 5 0 0 1 10 0v12-10a5 5 0 0 1 10 0v11-6a5 5 0 0 1 10 0v15a18 18 0 0 1-18 18h-4c-9 0-16-6-20-13l-5-9c-3-6 4-10 7-5l6 7 6-4h10a5 5 0 0 1 0 10h-7"/></svg>
       <svg viewBox="0 0 64 64"><path d="M19 35 11 13c-2-7 6-10 9-4l10 20 8-22c3-6 11-3 9 4l-5 17c4-5 10-1 9 4 5-2 8 2 7 7l-2 5c-3 10-10 15-20 15h-3c-9 0-14-4-19-11l-6-9c-4-6 2-11 7-7l7 6 6-5h10c7 0 7 10 0 10h-7"/></svg>
     </>}
-    {project.id === "breakwater-brawl" && <img src="projects/breakwater-brawl/cover.webp" loading="lazy" alt=""/>}
+    {project.id === "breakwater-brawl" && <img src="projects/breakwater-brawl/cover.webp" loading="lazy" decoding="async" alt=""/>}
     {project.id === "quintet" && <span className="orbit"/>}
-    {project.id === "overview" && <img src="assets/ferrari-458.webp" loading="lazy" alt=""/>}
+    {project.id === "overview" && <img src="assets/ferrari-458.webp" loading="lazy" decoding="async" alt=""/>}
   </span>;
 }
 
@@ -192,10 +192,10 @@ function Cockpit({ index, inspect }) {
     <div className="drive-view" data-reticle="DRIVE" role="group" aria-label="Ferrari 458 Italia driver’s seat">
       <canvas className="drive-road" aria-hidden="true"/>
       <div className="drive-cabin" aria-hidden="true">
-        <img className="drive-dash" src="assets/ferrari-cockpit.webp" alt="" width="1440" height="740" loading="lazy"/>
+        <img className="drive-dash" src="assets/ferrari-cockpit.webp" alt="" width="1440" height="740" loading="lazy" decoding="async"/>
         <span className="drive-dial"><i/></span>
         <div className="drive-wheel">
-          <img src="assets/ferrari-wheel.webp" width="1440" height="740" alt="" loading="lazy"/>
+          <img src="assets/ferrari-wheel.webp" width="1440" height="740" alt="" loading="lazy" decoding="async"/>
           <span>Ferrari</span>
         </div>
       </div>

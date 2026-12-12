@@ -64,7 +64,17 @@ function Readout({ index, tag }) {
 
 export default function Toolkit() {
   const [index, select] = useState(0);
-  const [sound, setSound] = useState(false);
+  const [sound, setSound] = useState(() => {
+    try { return localStorage.getItem("renzo_portfolio_sfx") === "true"; }
+    catch { return false; }
+  });
+  function changeSound(value) {
+    setSound(value);
+    try { localStorage.setItem("renzo_portfolio_sfx", String(value)); } catch {}
+  }
+  function strike() {
+    engine.enable().then(() => engine.play()).catch(() => changeSound(false));
+  }
   const [engine] = useState(() => new SoundEngine());
   const pad = useRef(null);
   const tag = useRef(null);
@@ -100,12 +110,12 @@ export default function Toolkit() {
   function activate(button, i) {
     press(button);
     if (i === skills.length) {
-      setSound(!sound);
-      if (!sound) engine.enable().then(() => engine.play()).catch(() => setSound(false));
+      changeSound(!sound);
+      if (!sound) strike();
     } else {
       if (!reduced.matches && i !== index) previous.current = Flip.getState(tag.current);
       select(i);
-      if (sound) engine.play();
+      if (sound) strike();
     }
   }
 

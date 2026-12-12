@@ -1,6 +1,7 @@
 // The interactive pieces share one React bundle. The page and its section
 // anchors remain regular HTML so direct links also work from a local file.
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import markPattern from "../assets/mark.svg";
 import Toolkit from "./Toolkit";
@@ -15,6 +16,7 @@ import { ScrollFadeEffect } from "./21st/ScrollFadeEffect";
 import InterestMarquee from "./21st/InterestMarquee";
 import "./motion";
 import "./transitions";
+import "./FieldControls";
 import ScrollReveal from "./react-bits/ScrollReveal";
 import DecryptedText from "./react-bits/DecryptedText";
 import ElasticSlider from "./react-bits/ElasticSlider";
@@ -48,6 +50,7 @@ function VolumeControl({ audio }) {
         value={volume}
         onChange={(n) => {
           audio.volume = n / 100;
+          if (n > 0) audio.muted = false;
         }}
         isStepped
         stepSize={1}
@@ -82,6 +85,7 @@ function Profile() {
         enableMobileTilt={false}
         contactText="Contact"
         onContactClick={() => {
+          mountWork();
           location.hash = "contact";
           document.getElementById("contact").focus({ preventScroll: true });
         }}
@@ -123,21 +127,74 @@ function PortfolioPlayer() {
 function mount(id, component) {
   createRoot(document.getElementById(id)).render(component);
 }
-mount("toolkit", <Toolkit />);
-mount("profile-display", <Profile />);
-mount("contact-actions", <Contact />);
-mount("gym-stats", <Gym />);
-mount("glyph-field", <GlyphField />);
 mount("playback-control", <PortfolioPlayer />);
-const interests = Array.from(document.querySelector(".marquee-set").children, item => ({
-  label: item.textContent,
-  dialog: item.getAttribute("aria-controls"),
-}));
-mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
-mount("interest-marquee", <InterestMarquee interests={interests} />);
-
 mount("lanyard", <PortraitLanyard />);
-mount("work-cards", <ProjectShowcase />);
+
+requestAnimationFrame(() => {
+  mount("toolkit", <Toolkit />);
+  mount("profile-display", <Profile />);
+  mount("contact-actions", <Contact />);
+  mount("gym-stats", <Gym />);
+
+  const interests = Array.from(document.querySelector(".marquee-set").children, item => ({
+    label: item.textContent,
+    dialog: item.getAttribute("aria-controls"),
+  }));
+  mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
+  mount("interest-marquee", <InterestMarquee interests={interests} />);
+});
+
+// Keep the document anchors and fallback links usable during startup.
+let workMounted = false;
+function mountWork() {
+  if (workMounted) return;
+  workMounted = true;
+  work.disconnect();
+  scheduleOptics();
+  // The sticky drive adds several viewport heights. Commit its runway before
+  // Lenis calculates a destination in or beyond this section.
+  flushSync(() => mount("work-cards", <ProjectShowcase />));
+}
+const work = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) mountWork();
+}, { rootMargin: "600px" });
+work.observe(document.getElementById("projects"));
+document.addEventListener("portfolio:navigate", event => {
+  if (event.detail.matches("#projects, #contact")) mountWork();
+});
+
+function loadOptics() {
+  const script = document.createElement("script");
+  script.src = "assets/field-camera.js";
+  script.fetchPriority = "low";
+  document.head.append(script);
+  const glyphs = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    glyphs.disconnect();
+    mount("glyph-field", <GlyphField />);
+  });
+  glyphs.observe(document.getElementById("portrait-pass"));
+}
+const intent = new AbortController();
+function scheduleOptics() {
+  if (intent.signal.aborted) return;
+  intent.abort();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (window.requestIdleCallback) requestIdleCallback(loadOptics, { timeout: 1500 });
+    else setTimeout(loadOptics, 100);
+  }));
+}
+if (matchMedia("(max-width: 768px), (pointer: coarse)").matches) {
+  // Use the still treatment until a gesture or the approach to Selected Work.
+  for (const event of ["pointerdown", "keydown", "scroll"])
+    window.addEventListener(event, scheduleOptics, { passive: true, signal: intent.signal });
+} else scheduleOptics();
+
+if (["#projects", "#summary", "#contact"].includes(location.hash)) {
+  const anchor = document.querySelector(location.hash);
+  mountWork();
+  requestAnimationFrame(() => anchor.scrollIntoView({ behavior: "instant" }));
+}
 
 for (const line of document.querySelectorAll("#name > .name-mask > span")) {
   const text = line.textContent;

@@ -65,7 +65,7 @@
       "summary": "Scroll-controlled driver\u2019s view with steering and a replay that yields to page input",
       "gallery": "Framed photographs tilt towards the pointer and settle on exit",
       "scrollFade": "21st Scroll Fade Effect supplies the masked edge below the header. The headline and landscape fade on exit. Reduced motion disables both effects.",
-      "welcome": "Five greetings appear inside a landscape viewfinder before a shutter transition reveals the page. Reduced motion keeps the sequence static."
+      "welcome": "Five greetings appear inside a landscape viewfinder before a shutter transition reveals the page. Reduced motion and repeat visits in the same session skip the sequence."
     },
     "density": "unknown"
   },
@@ -77,7 +77,6 @@
       "Crosshair",
       "DecryptedText",
       "ElasticSlider",
-      "FolderFloat",
       "LineSidebar",
       "NeonGlyphs",
       "ProfileCard",

@@ -157,7 +157,7 @@ export function mountDrive(root, stops, setStop) {
     if (button.matches(".drive-replay")) play();
   });
   listen(window, "scroll", queue);
-  listen(window, "portfolio:highway", measure);
+  listen(window, "portfolio:optics", measure);
   listen(window, "wheel", stopReplay);
   listen(window, "touchmove", stopReplay);
   listen(document, "portfolio:navigate", stopReplay);
