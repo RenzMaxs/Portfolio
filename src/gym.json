@@ -5,8 +5,8 @@
   "weeklySessions": 3,
   "weeklyGoal": 4,
   "records": [
-    { "lift": "Lat Pulldown", "Lbs": 120 },
-    { "lift": "Dumbbell press", "Lbs": 60 },
-    { "lift": "Deadlift", "Lbs": 250 }
+    { "lift": "Lat Pulldown", "kg": 60 },
+    { "lift": "Dumbbell press", "kg": 30 },
+    { "lift": "Deadlift", "kg": 100 }
   ]
 }
