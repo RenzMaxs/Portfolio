@@ -1,3 +1,6 @@
+import { createHighway } from "./Highway";
+import { mountDepthField, mountPortraitLens } from "./HeroOptics";
+import { isSoftwareRenderer } from "./graphics";
 // A small rangefinder assembled along its optical axis. The same model supplies
 // the scroll sequence used on browsers without a WebGL context.
 import * as T from "three";
@@ -15,6 +18,13 @@ const hint = document.querySelector(".scene-hint");
 const home = document.querySelector("#home");
 const panel = home.querySelector(".field-panel");
 const header = document.querySelector(".topbar");
+// Share the Three.js bundle with the React badge.
+window.mountPortraitLens = mountPortraitLens;
+window.createHighway = createHighway;
+window.dispatchEvent(new Event("portfolio:highway"));
+const disposeDepth = mountDepthField(panel);
+const events = new AbortController();
+const options = { signal: events.signal };
 let target = 0;
 let scrollProgress = 0;
 let manual = null;
@@ -58,7 +68,7 @@ function syncLens() {
   if (target > 0.45) caption = "Six-blade aperture";
   if (target > 0.77) caption = "Bayonet mount and contacts";
   if (open) caption = "Mount, aperture and front glass";
-  if (pass) caption = "Drag to swing · Tap to flip";
+  if (pass) caption = "Explore lens · Drag to swing · Tap to flip";
   if (hint.textContent !== caption) hint.textContent = caption;
   renderUpdate();
 }
@@ -97,7 +107,6 @@ function measure() {
   home.style.setProperty("--panel-height", panel.offsetHeight + "px");
   readScroll(true);
 }
-home.dataset.lensScroll = "";
 const layout = new ResizeObserver(measure);
 for (const element of [header, panel, home]) layout.observe(element);
 window.addEventListener(
@@ -105,9 +114,9 @@ window.addEventListener(
   () => {
     if (!scrollFrame) scrollFrame = window.portfolioFrame(() => readScroll());
   },
-  { passive: true },
+  { ...options, passive: true },
 );
-motion.addEventListener("change", measure);
+motion.addEventListener("change", measure, options);
 passButton.addEventListener("click", () => {
   const pass = portrait.hidden;
   passButton.setAttribute("aria-pressed", String(pass));
@@ -117,12 +126,12 @@ passButton.addEventListener("click", () => {
     ? "View camera"
     : "Portrait pass";
   syncLens();
-});
+}, options);
 lensButton.addEventListener("click", () => {
   easeLens = true;
   manual = { value: target >= 0.995 ? 0 : 1, anchor: scrollProgress };
   syncLens();
-});
+}, options);
 measure();
 
 function createScene(gl) {
@@ -140,7 +149,8 @@ function createScene(gl) {
   const scene = new T.Scene();
   const room = new RoomEnvironment();
   const generator = new T.PMREMGenerator(renderer);
-  scene.environment = generator.fromScene(room, 0.04).texture;
+  const environment = generator.fromScene(room, 0.04);
+  scene.environment = environment.texture;
   room.dispose();
   generator.dispose();
   const camera = new T.PerspectiveCamera(30, 1, 0.1, 60);
@@ -441,19 +451,21 @@ function createScene(gl) {
   key.shadow.bias = -0.00024;
   key.shadow.radius = 2.2;
   scene.add(key);
-  const fill = new T.DirectionalLight(0xbaa2ff, 2.5);
-  fill.position.set(4, 2, -3);
-  scene.add(fill);
+  for (const [x, color] of [[-4, 0xff1e38], [4, 0x0066ff]]) {
+    const rimLight = new T.DirectionalLight(color, 3);
+    rimLight.position.set(x, 1, -3);
+    scene.add(rimLight);
+  }
 
   let contextLost = false;
   canvas.addEventListener("webglcontextlost", () => {
     contextLost = true;
     delete stage.dataset.ready;
-  });
+  }, options);
   canvas.addEventListener("webglcontextrestored", () => {
     contextLost = false;
     schedule();
-  });
+  }, options);
   let yaw = 0,
     pitch = 0,
     progress = 0,
@@ -534,36 +546,63 @@ function createScene(gl) {
       );
       schedule();
     },
-    { passive: true },
+    { ...options, passive: true },
   );
   home.addEventListener("pointerleave", () => {
     pointerX = pointerY = 0;
     schedule();
-  });
-  document.addEventListener("visibilitychange", schedule);
-  motion.addEventListener("change", schedule);
-  new ResizeObserver(resize).observe(stage);
-  new IntersectionObserver(([entry]) => {
+  }, options);
+  document.addEventListener("visibilitychange", schedule, options);
+  motion.addEventListener("change", schedule, options);
+  const size = new ResizeObserver(resize);
+  size.observe(stage);
+  const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (visible) {
       resize();
       schedule();
     }
-  }).observe(stage);
+  });
+  visibility.observe(canvas);
   renderUpdate = schedule;
   resize();
+  return () => {
+    visible = false;
+    size.disconnect();
+    visibility.disconnect();
+    const resources = new Set([environment, key.shadow]);
+    scene.traverse(object => {
+      if (object.isInstancedMesh) resources.add(object);
+      if (object.geometry) resources.add(object.geometry);
+      if (object.material) {
+        resources.add(object.material);
+        if (object.material.map) resources.add(object.material.map);
+      }
+    });
+    resources.forEach(resource => resource.dispose());
+    renderer.dispose();
+  };
 }
 
+let disposeCamera;
 const gl = canvas.getContext("webgl2", {
   alpha: true,
   antialias: true,
   powerPreference: "low-power",
   failIfMajorPerformanceCaveat: true,
 });
-if (gl) {
+if (gl && !isSoftwareRenderer(gl)) {
   try {
-    createScene(gl);
+    disposeCamera = createScene(gl);
   } catch (error) {
     console.warn("Field camera still view enabled.", error);
   }
 }
+
+window.addEventListener("pagehide", event => {
+  if (event.persisted) return;
+  events.abort();
+  layout.disconnect();
+  disposeCamera?.();
+  disposeDepth();
+}, options);

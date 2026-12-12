@@ -10,6 +10,25 @@ export default function PortraitLanyard() {
   const [flipped, setFlipped] = useState(false);
 
   useEffect(() => {
+    let dispose;
+    const mount = () => { dispose = window.mountPortraitLens?.(badge.current); };
+    // Both scripts are deferred, but React may commit before the Three bundle.
+    if (window.mountPortraitLens) mount();
+    else document.addEventListener("DOMContentLoaded", mount, { once: true });
+    const cleanup = () => {
+      document.removeEventListener("DOMContentLoaded", mount);
+      window.removeEventListener("pagehide", onHide);
+      dispose?.();
+      dispose = null;
+    };
+    function onHide(event) {
+      if (!event.persisted) cleanup();
+    }
+    window.addEventListener("pagehide", onHide);
+    return cleanup;
+  }, []);
+
+  useEffect(() => {
     const stage = surface.current;
     const card = badge.current;
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
@@ -28,7 +47,7 @@ export default function PortraitLanyard() {
     // The ribbon and the badge share their attachment point in stage coordinates.
     function paint() {
       const endX = 500 + (x / width) * 1000;
-      const endY = 200 + (y / height) * 1000;
+      const endY = 140 + (y / height) * 1000;
       ribbon.current.setAttribute(
         "d",
         `M 585 -35 C 575 44, ${endX - 30 - vx * 0.045} ${endY - 85}, ${endX} ${endY}`,
@@ -37,7 +56,7 @@ export default function PortraitLanyard() {
       card.style.setProperty("--dy", y + "px");
       card.style.setProperty(
         "--roll",
-        -6 - (x / width) * 40 - clamp(vx * 0.009, 6) + "deg",
+        -3 - (x / width) * 40 - clamp(vx * 0.009, 6) + "deg",
       );
       card.style.setProperty("--yaw", (x / width) * 30 + "deg");
     }
@@ -183,16 +202,16 @@ export default function PortraitLanyard() {
           <path
             id="strap-path"
             ref={ribbon}
-            d="M585 -35 C575 44 470 115 500 200"
+            d="M585 -35 C575 44 470 115 500 140"
           />
         </defs>
         <g fill="none" strokeLinecap="butt">
           <use href="#strap-path" stroke="#0c0b12" strokeWidth="46" />
-          <use href="#strap-path" stroke="#aa97d5" strokeWidth="39" />
-          <use href="#strap-path" stroke="#302b41" strokeWidth="32" />
+          <use href="#strap-path" stroke="#0066ff" strokeWidth="39" />
+          <use href="#strap-path" stroke="#111622" strokeWidth="32" />
           <use
             href="#strap-path"
-            stroke="#c8b5f5"
+            stroke="#aac9fa"
             strokeWidth="18"
             strokeDasharray="3 7 3 30"
           />
@@ -215,7 +234,7 @@ export default function PortraitLanyard() {
           <span className="pass-side pass-front" aria-hidden={flipped}>
             <span className="pass-print">
               <img src="assets/mark.svg" alt="" />
-              Renzo <span>Portfolio</span>
+              Renzo <span>Portrait pass</span>
             </span>
             <span className="pass-photo">
               <img
@@ -225,6 +244,18 @@ export default function PortraitLanyard() {
                 alt="Portrait of Rensford Dave Macas"
                 fetchPriority="high"
               />
+              <canvas className="lens-plane" aria-hidden="true" />
+              <svg className="lens-frame" aria-hidden="true" viewBox="0 0 100 91.4">
+                <path d="M4 14V4H14 M86 4H96V14 M4 77V87H14 M86 87H96V77" />
+              </svg>
+              <svg className="lens-ring" aria-hidden="true" viewBox="-50 -50 100 100">
+                <circle r="48" />
+                <path d="M-50 0h8M50 0h-8M0-50v8M0 50v-8M-3 0h6M0-3v6" />
+              </svg>
+              <span className="lens-info" aria-hidden="true">
+                <span>f/1.8 · ISO 100</span>
+                <span className="lens-position" />
+              </span>
             </span>
             <span className="pass-name">Rensford Dave Macas</span>
             <span className="pass-footer">
@@ -241,7 +272,8 @@ export default function PortraitLanyard() {
         </span>
       </button>
       <span id="lanyard-help" className="sr-only">
-        Drag to swing. Use the arrow keys to nudge the badge. Tap or press Enter
+        Hover or focus to magnify the portrait. Drag to swing.
+        Use the arrow keys to nudge the badge. Tap or press Enter
         to flip it. The reverse lists landscape photography and gym workouts.
       </span>
     </div>

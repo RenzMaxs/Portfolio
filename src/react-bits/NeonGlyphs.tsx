@@ -1,3 +1,4 @@
+import { isSoftwareRenderer } from '../graphics';
 'use client';
 
 import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
@@ -575,7 +576,7 @@ const NeonGlyphs = ({
       powerPreference: 'low-power',
       failIfMajorPerformanceCaveat: true
     });
-    if (!gl) {
+    if (!gl || isSoftwareRenderer(gl)) {
       container.dataset.fallback = '';
       return undefined;
     }
@@ -633,7 +634,7 @@ const NeonGlyphs = ({
     };
     let raf = 0;
     let last = 0;
-    let visible = true;
+    let visible = false;
     let alive = true;
     let lost = false;
 

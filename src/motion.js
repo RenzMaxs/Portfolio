@@ -33,7 +33,16 @@ export function jumpTo(top) {
   else window.scrollTo({ top, behavior: "instant" });
 }
 
+// Update Lenis' scroll limit synchronously when the sticky runway changes.
+export function restoreWorkScroll(top) {
+  lenis?.resize();
+  jumpTo(top);
+  ScrollTrigger.refresh();
+}
+
+const ring = document.querySelector(".return-ring");
 function update(trigger) {
+  ring.style.setProperty("--progress", trigger.progress * 360 + "deg");
   progress.style.transform = `scaleX(${trigger.progress})`;
   let index = 0;
   const position = trigger.scroll() + innerHeight * 0.36;
@@ -48,7 +57,7 @@ function update(trigger) {
     next.setAttribute("aria-current", "location");
     next.prepend(indicator);
     selected = next;
-    if (before) Flip.from(before, { duration: 0.25, ease: "power2.out", absolute: true });
+    if (before) Flip.from(before, { duration: 0.25, ease: "power2.out", scale: true });
   }
 }
 ScrollTrigger.create({
@@ -73,8 +82,11 @@ document.addEventListener("click", event => {
   document.dispatchEvent(new Event("portfolio:navigate"));
   if (location.hash !== link.hash) history.pushState(null, "", link.hash);
   destination.focus({ preventScroll: true });
-  if (lenis) lenis.scrollTo(destination, { offset: -header.offsetHeight });
-  else destination.scrollIntoView({ behavior: "instant" });
+  if (lenis) {
+    // The first tap can precede Lenis' debounced measurement of the React islands.
+    lenis.resize();
+    lenis.scrollTo(destination);
+  } else destination.scrollIntoView({ behavior: "instant" });
 });
 
 // Independently bundled Three.js uses this clock without bundling GSAP twice.

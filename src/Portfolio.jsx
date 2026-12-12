@@ -1,28 +1,22 @@
 // The interactive pieces share one React bundle. The page and its section
 // anchors remain regular HTML so direct links also work from a local file.
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import markPattern from "../assets/mark.svg";
-import storageSource from "../projects/storage.js" with { type: "text" };
-import calculatorSource from "../projects/calculator/Calculator.js" with { type: "text" };
-import gameSource from "../projects/rock-paper-scissors/Rock-Paper-Scissors.js" with { type: "text" };
-import LineSidebar from "./react-bits/LineSidebar";
-import BranchedMenu from "./react-bits/BranchedMenu";
-import FolderFloat from "./react-bits/FolderFloat";
+import Toolkit from "./Toolkit";
+import ProjectShowcase from "./ProjectShowcase";
+import { Contact, Gym } from "./Studio";
 import MusicPlayer from "./MusicPlayer";
-import Crosshair from "./react-bits/Crosshair";
 import NeonGlyphs from "./react-bits/NeonGlyphs";
 import ProfileCard from "./react-bits/ProfileCard";
 import AnimatedContent from "./react-bits/AnimatedContent";
 import PortraitLanyard from "./PortraitLanyard";
-import { ShineBorder } from "./21st/ShineBorder";
 import { ScrollFadeEffect } from "./21st/ScrollFadeEffect";
 import InterestMarquee from "./21st/InterestMarquee";
 import "./motion";
-import "./SummaryDrive";
+import "./transitions";
 import ScrollReveal from "./react-bits/ScrollReveal";
 import DecryptedText from "./react-bits/DecryptedText";
-import SpotlightCard from "./react-bits/SpotlightCard";
 import ElasticSlider from "./react-bits/ElasticSlider";
 
 function subscribeTheme(notify) {
@@ -35,187 +29,6 @@ function subscribeTheme(notify) {
 }
 const readTheme = () => document.documentElement.dataset.theme || "dark";
 const useTheme = () => useSyncExternalStore(subscribeTheme, readTheme);
-
-const categories = ["All projects", "Utilities", "Games", "Websites"];
-const projects = [
-  {
-    name: "Calculator",
-    category: "Utilities",
-    href: "projects/calculator/index.html",
-    type: "JavaScript / Utility",
-    description: "A pocket calculator with a persistent display.",
-    art: "calc-art",
-    illustration: (
-      <div className="mini-calc">
-        <strong>24.00</strong>
-        <div className="keys" />
-      </div>
-    ),
-  },
-  {
-    name: "Rock Paper Scissors",
-    category: "Games",
-    href: "projects/rock-paper-scissors/index.html",
-    type: "JavaScript / Game",
-    description: "Play the computer and keep track of every round.",
-    art: "game-art",
-    illustration: (
-      <>
-        <span>✊︎</span>
-        <span>✌︎</span>
-      </>
-    ),
-  },
-  {
-    name: "Quintet",
-    category: "Websites",
-    href: "https://renzmaxs.github.io/quintet/",
-    type: "Web / GitHub Pages",
-    description: "Explore Quintet on GitHub Pages.",
-    art: "web-art",
-    illustration: (
-      <>
-        <svg>
-          <use href="#globe" />
-        </svg>
-        <b>↗</b>
-      </>
-    ),
-  },
-  {
-    name: "Breakwater Brawl",
-    category: "Games",
-    href: "projects/breakwater-brawl/index.html",
-    type: "Canvas / Arcade fighter",
-    description: "Face a rival on the docks in a timed, one-on-one arcade bout.",
-    art: "fighter-art",
-    illustration: <img src="projects/breakwater-brawl/cover.webp" alt="" loading="lazy" />,
-  },
-];
-function tiltProject(event) {
-  if (
-    event.pointerType === "touch" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-    return;
-  const card = event.currentTarget;
-  const rect = card.getBoundingClientRect();
-  card.style.setProperty(
-    "--pitch",
-    (0.5 - (event.clientY - rect.top) / rect.height) * 9 + "deg",
-  );
-  card.style.setProperty(
-    "--turn",
-    ((event.clientX - rect.left) / rect.width - 0.5) * 13 + "deg",
-  );
-}
-function clearTilt(event) {
-  event.currentTarget.style.removeProperty("--pitch");
-  event.currentTarget.style.removeProperty("--turn");
-}
-
-function ProjectGallery() {
-  const theme = useTheme();
-  const [filter, setFilter] = useState(0);
-  const files = [
-    { label: "Calculator.js", value: "Calculator.js", source: calculatorSource },
-    { label: "Rock Paper Scissors.js", value: "Rock-Paper-Scissors.js", source: gameSource },
-  ];
-  function download(filename, index) {
-    const content = new Blob([storageSource, "\n", files[index].source], { type: "text/javascript" });
-    const url = URL.createObjectURL(content);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  return (
-    <div className="work-layout">
-      <aside className="work-index">
-        <LineSidebar
-          showIndex={false}
-          items={categories}
-          fontSize={0.94}
-          markerLength={18}
-          markerGap={7}
-          maxShift={5}
-          itemGap={0}
-          defaultActive={0}
-          accentColor="var(--action)"
-          textColor="var(--muted)"
-          markerColor="var(--control-line)"
-          onItemClick={setFilter}
-        />
-        <div className="work-folder">
-          <FolderFloat
-            items={files}
-            label="Source files"
-            sublabel="Download JavaScript"
-            trigger="click"
-            width={144}
-            height={90}
-            spread={85}
-            lift={14}
-            drift={0.2}
-            folderColor="#283b59"
-            frontColor="#aac9fa"
-            labelColor="#111622"
-            paperColor="#dae6f8"
-            onSelect={download}
-          />
-        </div>
-      </aside>
-      <div className="project-grid" aria-label="Filtered projects">
-        {projects
-          .filter(project => !filter || project.category === categories[filter])
-          .map((project) => (
-            <SpotlightCard
-              key={project.href}
-              theme={theme}
-              className="work-card"
-              spotlightColor={theme === "dark" ? "#00d4ff" : "#004bc2"}
-              intensity={0.3}
-              borderGlow={0.85}
-              style={{
-                "--spotlight-card-surface": "var(--panel)",
-                "--spotlight-card-border": "var(--line)",
-              }}
-            >
-              <a
-                className="project"
-                onPointerMove={tiltProject}
-                onPointerLeave={clearTilt}
-                href={project.href}
-                target="_blank"
-                rel="noopener"
-              >
-                <div
-                  className={"project-art " + project.art}
-                  aria-hidden="true"
-                >
-                  {project.illustration}
-                  {project.art === "fighter-art" && <ShineBorder aria-hidden="true" borderWidth={2} shineColor={["var(--action)", "var(--ink)"]} />}
-                </div>
-                <div className="project-info">
-                  <small>{project.type}</small>
-                  <h3>
-                    {project.name}
-                    <svg aria-hidden="true">
-                      <use href="#up-right" />
-                    </svg>
-                  </h3>
-                  <p>{project.description}</p>
-                </div>
-              </a>
-            </SpotlightCard>
-          ))}
-      </div>
-    </div>
-  );
-}
 
 function VolumeControl({ audio }) {
   const volume = useSyncExternalStore(subscribeVolume, () =>
@@ -250,45 +63,6 @@ function VolumeControl({ audio }) {
   );
 }
 
-const contactGroups = [
-  {
-    label: "Phone",
-    children: [
-      { value: "call", label: "+63 985 030 5421", href: "tel:+639850305421" },
-    ],
-  },
-  {
-    label: "Social profiles",
-    children: [
-      {
-        value: "github",
-        label: "GitHub · RenzMaxs",
-        href: "https://github.com/RenzMaxs",
-        newTab: true,
-      },
-      {
-        value: "facebook",
-        label: "Facebook · renz.maxs",
-        href: "https://www.facebook.com/renz.maxs/",
-        newTab: true,
-      },
-    ],
-  },
-];
-function ContactTree() {
-  return (
-    <BranchedMenu
-      items={contactGroups}
-      defaultOpen={[0, 1]}
-      width={340}
-      rowHeight={44}
-      fontSize={16}
-      color="var(--ink)"
-      accentColor="var(--action)"
-      lineColor="var(--control-line)"
-    />
-  );
-}
 function Profile() {
   const theme = useTheme();
   return (
@@ -349,44 +123,32 @@ function PortfolioPlayer() {
 function mount(id, component) {
   createRoot(document.getElementById(id)).render(component);
 }
-const keyboardArea = { current: document.querySelector(".keyboard-stage") };
-mount(
-  "skill-crosshair",
-  <Crosshair
-    containerRef={keyboardArea}
-    color="#ff1e38"
-    targetEffect="lock"
-    targetSelector="button[data-skill]"
-    opacity={0.72}
-    showCoordinates={false}
-    hideCursor={false}
-    style={{ zIndex: 2 }}
-  />,
-);
+mount("toolkit", <Toolkit />);
 mount("profile-display", <Profile />);
-mount("contact-tree", <ContactTree />);
+mount("contact-actions", <Contact />);
+mount("gym-stats", <Gym />);
 mount("glyph-field", <GlyphField />);
 mount("playback-control", <PortfolioPlayer />);
 const interests = Array.from(document.querySelector(".marquee-set").children, item => ({
   label: item.textContent,
-  opensGallery: item.hasAttribute("data-photo-gallery"),
+  dialog: item.getAttribute("aria-controls"),
 }));
 mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
 mount("interest-marquee", <InterestMarquee interests={interests} />);
 
 mount("lanyard", <PortraitLanyard />);
-mount("work-cards", <ProjectGallery />);
+mount("work-cards", <ProjectShowcase />);
 
-for (const line of document.querySelectorAll("#name > span")) {
+for (const line of document.querySelectorAll("#name > .name-mask > span")) {
   const text = line.textContent;
   createRoot(line).render(
     <DecryptedText
       text={text}
-      animateOn="inViewHover"
+      animateOn="hover"
       speed={35}
       maxIterations={7}
       useOriginalCharsOnly
-      scrambleColor="var(--action)"
+      scrambleColor="var(--accent-text)"
     />,
   );
 }
@@ -398,7 +160,7 @@ for (const host of document.querySelectorAll("[data-scroll-heading]")) {
       effect="rise"
       enableBlur={false}
       baseRotation={0}
-      baseOpacity={0.4}
+      baseOpacity={1}
       stagger={0.09}
       duration={0.55}
     >

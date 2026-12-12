@@ -289,7 +289,7 @@ const SpecularButton = ({
     const state = { spot: 0, level: 0, press: 0, ready: false };
     let raf = 0;
     let last = 0;
-    let visible = true;
+    let visible = false;
 
     const toRgb = (value: string): number[] => {
       const cached = colors.get(value);

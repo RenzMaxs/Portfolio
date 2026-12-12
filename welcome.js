@@ -1,63 +1,92 @@
 (() => {
   const dialog = document.getElementById("welcome");
   if (!dialog.showModal) return;
+
   const greetings = [
-    ["de", "Hallo", "Deutsch"], ["ko", "안녕하세요", "한국어"], ["ja", "こんにちは", "日本語"],
-    ["ru", "Здравствуйте", "Русский"], ["en", "Hello", "English"],
+    ["de", "Hallo", "Deutsch"],
+    ["ko", "안녕하세요", "한국어"],
+    ["ja", "こんにちは", "日本語"],
+    ["ru", "Здравствуйте", "Русский"],
+    ["en", "Hello", "English"],
   ];
   const word = document.getElementById("greeting");
   const language = document.getElementById("welcome-language");
   const counter = document.getElementById("frame-count");
   const bar = document.getElementById("load-progress");
-  const number = document.getElementById("load-percent");
+  const digits = [...document.querySelectorAll("#load-percent i")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const interval = reduced.matches ? 500 : 740;
+  const sessionKey = "renzo-aperture-seen";
+  let fast = false;
+  try {
+    fast = sessionStorage.getItem(sessionKey) === "1";
+    sessionStorage.setItem(sessionKey, "1");
+  } catch {}
+  if (fast) dialog.dataset.fast = "";
+
+  const interval = fast ? 60 : reduced.matches ? 440 : 570;
   const start = performance.now();
-  let ready = false;
   let index = 0;
-  let wordStarted = start;
   let frame;
-  const loaded = new Promise(resolve => {
-    if (document.readyState === "complete") resolve();
-    else window.addEventListener("load", resolve, { once: true });
-  });
-  loaded.then(() => document.fonts?.ready).then(() => { ready = true; });
+  let wordAnimation;
+  const fill = bar.firstElementChild;
+  const reels = [" 1", " 1234567890", "01234567890"];
+  digits.forEach((digit, i) => digit.textContent = [...reels[i]].join("\n"));
+
+  // A continuous units reel wraps on the identical zero. The higher
+  // places only roll during the last few counts before a carry.
+  function showProgress(value) {
+    const count = reduced.matches ? Math.floor(value) : value;
+    bar.setAttribute("aria-valuenow", Math.floor(count));
+    fill.style.transform = `scaleX(${count / 100})`;
+    const carry = Math.max(0, (count % 10 - 7) / 3);
+    const rows = [
+      reduced.matches ? Math.floor(count / 100) : Math.max(0, (count - 97) / 3),
+      Math.floor(count / 10) + (reduced.matches ? 0 : carry),
+      count % 10,
+    ];
+    digits.forEach((digit, i) => {
+      digit.style.transform = `translate3d(0, ${-rows[i] * 100}%, 0)`;
+    });
+  }
+
   function finish() {
     cancelAnimationFrame(frame);
     if (dialog.open) dialog.close();
   }
+
   function advance(now) {
     if (!dialog.open) return;
-    const elapsed = now - start;
-    if (now - wordStarted >= interval && index < greetings.length - 1) {
-      index++;
-      wordStarted = now;
+    const elapsed = Math.max(0, now - start);
+    const next = Math.min(greetings.length - 1, Math.floor(elapsed / interval));
+    if (next !== index) {
+      index = next;
       [word.lang, word.textContent, language.textContent] = greetings[index];
       counter.textContent = String(index + 1).padStart(2, "0") + " / 05";
-      dialog.style.setProperty("--shift", (2 - index) * 1.3 + "%");
       if (!reduced.matches) {
-        word.animate([
-          { opacity: .1, transform: "translateY(55%) rotate(2deg)" },
-          { opacity: 1, transform: "translateY(0) rotate(0)" },
-        ], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+        wordAnimation?.cancel();
+        wordAnimation = word.animate([
+          { transform: "translateY(28%)", textShadow: "-3px 0 var(--accent-red), 3px 0 var(--accent-cyan)" },
+          { transform: "translateY(-3%)", textShadow: "2px 0 var(--accent-red), -2px 0 var(--accent-blue)", offset: .26 },
+          { transform: "translateY(0)", textShadow: "0 0 transparent" },
+        ], { duration: fast ? 55 : 210, easing: "ease-out" });
       }
     }
-    const fraction = Math.min(1, (now - wordStarted) / interval);
-    const done = index === greetings.length - 1 && fraction === 1 && (ready || elapsed >= 6000);
-    const progress = done ? 100 : Math.min(99, Math.floor((index + fraction) * 100 / greetings.length));
-    if (bar.value !== progress) {
-      bar.value = progress;
-      number.textContent = progress + "%";
-    }
-    if (!done) {
+
+    const value = Math.min(100, 100 * elapsed / (interval * greetings.length));
+    showProgress(value);
+    if (value < 100) {
       frame = requestAnimationFrame(advance);
-    } else if (reduced.matches) {
-      setTimeout(finish, 120);
-    } else {
-      dialog.dataset.leaving = "";
-      setTimeout(finish, 460);
+      return;
     }
+    dialog.dataset.opening = "";
+    // The early viewfinder also works if the main bundle fails to load.
+    const event = new CustomEvent("portfolio:aperture", {
+      cancelable: true,
+      detail: { fast, finish, start },
+    });
+    if (reduced.matches || document.dispatchEvent(event)) finish();
   }
+
   dialog.showModal();
   frame = requestAnimationFrame(advance);
   window.addEventListener("pagehide", finish, { once: true });

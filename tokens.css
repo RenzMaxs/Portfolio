@@ -16,6 +16,11 @@
   --ink: var(--text-primary);
   --muted: var(--text-muted);
   --action: var(--accent-red);
+  --accent-text: #ff5266;
+  --contact-spotlight: rgb(215 234 255 / .18);
+  --dock-space: 0px;
+  --progress-spectrum: linear-gradient(90deg, var(--accent-red) 0 35%, var(--text-primary) 49%, var(--accent-blue) 65%, var(--accent-cyan));
+  --display-italic: "Barlow Semi Condensed", "Barlow Condensed", sans-serif;
   --focus: var(--accent-cyan);
   --line: var(--border-subtle);
   --header-bg: color-mix(in srgb, var(--panel) 94%, transparent);
@@ -31,6 +36,7 @@
   --ambient: radial-gradient(ellipse at 0 12%,rgb(255 30 56 / .09),transparent 32%),radial-gradient(ellipse at 100% 80%,rgb(0 102 255 / .13),transparent 36%);
   --hud-glass: color-mix(in srgb, var(--panel) 91%, transparent);
   --hud-edge: color-mix(in srgb, var(--muted) 50%, var(--panel));
+  --rim-light: linear-gradient(145deg, var(--accent-red-glow), transparent 26% 74%, var(--accent-blue-glow));
   --carbon: linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
 }
 :root[data-theme="light"] {
@@ -40,6 +46,8 @@
   --ink: #111622;
   --muted: #495770;
   --action: #ae112a;
+  --accent-text: var(--action);
+  --contact-spotlight: rgb(255 255 255 / .95);
   --focus: #004bc2;
   --line: rgb(17 22 34 / .15);
   --control-line: #637188;
@@ -48,5 +56,19 @@
   --hero-wash: #edf3fa99;
   --keyboard-surface: #dce4f0;
 }
+@media (max-width: 1050px) {
+  :root { --dock-space: calc(72px + env(safe-area-inset-bottom)); }
+}
 .ambient-mesh { background-image: var(--ambient); }
 .carbon-grid { background-image: var(--carbon); background-size: 28px 28px; }
+.rim-lit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--rim-light);
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}

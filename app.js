@@ -2,7 +2,6 @@
 
 const $ = (selector) => document.querySelector(selector);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const fine = matchMedia("(hover: hover) and (pointer: fine)");
 const volumeMenu = $(".volume-menu");
 document.addEventListener("pointerdown", (event) => {
   if (!volumeMenu.contains(event.target)) volumeMenu.open = false;
@@ -26,164 +25,6 @@ function tick() {
 tick();
 setInterval(tick, 30000);
 
-const skills = {
-  js: [
-    "JavaScript",
-    "Calculator operations, game rules, and immediate feedback on every move.",
-  ],
-  ts: [
-    "TypeScript",
-    "Types that describe component data and catch mismatches while coding.",
-  ],
-  html: [
-    "HTML",
-    "Page structure, links, and controls that work with a keyboard.",
-  ],
-  css: [
-    "CSS",
-    "Responsive layouts, button states, and transitions across screen sizes.",
-  ],
-  react: [
-    "React",
-    "Reusable components that update as people interact with an interface.",
-  ],
-  git: [
-    "Git",
-    "Tracking changes, comparing revisions, and working on separate branches.",
-  ],
-  github: [
-    "GitHub",
-    "Hosting repositories and publishing front-end projects with GitHub Pages.",
-  ],
-  storage: [
-    "Web Storage",
-    "Keeping the game score and calculator display between visits.",
-  ],
-  node: [
-    "Node.js",
-    "Running JavaScript tools and server-side application logic.",
-  ],
-};
-Object.assign(skills, {
-  c: [
-    "C",
-    "Pointers, memory management, and data structures close to the hardware.",
-  ],
-  cpp: [
-    "C++",
-    "Value types, object lifetimes, and generic algorithms with the standard library.",
-  ],
-  java: [
-    "Java",
-    "Classes, interfaces, and collections on the Java Virtual Machine.",
-  ],
-  csharp: [
-    "C#",
-    "Strongly typed programs, LINQ queries, and asynchronous tasks with .NET.",
-  ],
-});
-
-const keyboard = $(".keyboard");
-const collections = {
-  web: ["js", "ts", "html", "css", "react", "git", "github", "storage", "node"],
-  languages: ["c", "cpp", "java", "csharp", "js", "ts"],
-};
-const bankButtons = [...document.querySelectorAll("[data-bank]")];
-let currentBank = "web";
-const selections = { web: "js", languages: "c" };
-
-function selectSkill(id) {
-  selections[currentBank] = id;
-  const [name, description] = skills[id];
-  for (const key of keyboard.querySelectorAll("button")) {
-    key.setAttribute("aria-pressed", String(key.dataset.skill === id));
-  }
-  $("#skill-name").textContent = name;
-  $("#skill-info").textContent = description;
-}
-function renderKeys(bank) {
-  currentBank = bank;
-  const ids = collections[bank];
-  const slots = ids.map((id, index) => {
-    const slot = document.createElement("button");
-    slot.className = "skill-key";
-    const cap = document.createElement("span");
-    cap.className = "switch-cap";
-    cap.setAttribute("aria-hidden", "true");
-    for (const side of ["front", "back", "left", "right"]) {
-      const wall = document.createElement("i");
-      wall.className = "cap-wall " + side;
-      cap.append(wall);
-    }
-    const top = document.createElement("span");
-    top.className = "keytop";
-    const name = skills[id][0];
-    slot.type = "button";
-    slot.dataset.skill = id;
-    slot.title = name;
-    slot.setAttribute("aria-label", name + ", key " + (index + 1));
-    const number = document.createElement("small");
-    number.textContent = index + 1;
-    top.append(number);
-    if (id === "storage") {
-      const icon = document.createElement("b");
-      icon.textContent = "{ }";
-      top.append(icon);
-    } else {
-      const icon = document.createElement("img");
-      icon.src = "assets/key-icons/" + id + ".svg";
-      icon.alt = "";
-      icon.draggable = false;
-      top.append(icon);
-    }
-    slot.addEventListener("click", () => selectSkill(id));
-    cap.append(top);
-    slot.append(cap);
-    return slot;
-  });
-  keyboard.replaceChildren(...slots);
-  keyboard.setAttribute(
-    "aria-label",
-    "Skill keyboard. Use number keys 1 to " +
-      ids.length +
-      " while a skill key has focus.",
-  );
-  for (const button of bankButtons)
-    button.setAttribute("aria-pressed", String(button.dataset.bank === bank));
-  selectSkill(selections[bank]);
-}
-for (const button of bankButtons) {
-  button.setAttribute("aria-controls", "skill-keyboard");
-  button.addEventListener("click", () => renderKeys(button.dataset.bank));
-}
-keyboard.addEventListener("keydown", (event) => {
-  if (
-    event.altKey ||
-    event.metaKey ||
-    event.ctrlKey ||
-    !/^[1-9]$/.test(event.key)
-  )
-    return;
-  const key = keyboard.querySelectorAll("button")[Number(event.key) - 1];
-  if (!key) return;
-  event.preventDefault();
-  key.focus();
-  key.click();
-  if (!reduced.matches && !event.repeat) {
-    key
-      .querySelector(".switch-cap")
-      .animate(
-        [
-          { transform: "translateZ(0)" },
-          { transform: "translateZ(-5px)" },
-          { transform: "translateZ(0)" },
-        ],
-        { duration: 180 },
-      );
-  }
-});
-renderKeys("web");
-
 const reveal = new IntersectionObserver(
   (entries) => {
     for (const entry of entries)
@@ -196,27 +37,6 @@ const reveal = new IntersectionObserver(
 );
 document.querySelectorAll(".about-body").forEach((el) => reveal.observe(el));
 
-const ring = $(".cursor-ring");
-document.addEventListener(
-  "pointermove",
-  (event) => {
-    if (!fine.matches || reduced.matches || event.pointerType === "touch")
-      return;
-    ring.style.opacity = ".8";
-    ring.classList.toggle("active", !!event.target.closest("a,button,label"));
-    ring.style.transform =
-      "translate(" +
-      event.clientX +
-      "px," +
-      event.clientY +
-      "px) translate(-50%,-50%)";
-  },
-  { passive: true },
-);
-document.documentElement.addEventListener(
-  "pointerleave",
-  () => (ring.style.opacity = "0"),
-);
 // Project tilted circular orbits into the portrait plane. Depth controls the
 // foreshortening so that the wireframe reads as a volume behind the cutout.
 const canvas = $("#orbit");
@@ -316,30 +136,3 @@ new IntersectionObserver(([entry]) => {
 reduced.addEventListener("change", scheduleRole);
 document.addEventListener("visibilitychange", scheduleRole);
 scheduleRole();
-
-const photoGallery = document.getElementById("photo-gallery");
-document.addEventListener("click", event => {
-  const trigger = event.target.closest("[data-photo-gallery]");
-  if (trigger && !photoGallery.open) {
-    photoGallery.showModal();
-  }
-});
-photoGallery.addEventListener("click", event => {
-  if (event.target !== photoGallery) return;
-  const rect = photoGallery.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right ||
-      event.clientY < rect.top || event.clientY > rect.bottom) photoGallery.close();
-});
-
-for (const print of photoGallery.querySelectorAll("figure")) {
-  print.addEventListener("pointermove", event => {
-    if (reduced.matches || event.pointerType !== "mouse") return;
-    const rect = print.getBoundingClientRect();
-    print.style.setProperty("--pitch", (0.5 - (event.clientY - rect.top) / rect.height) * 10 + "deg");
-    print.style.setProperty("--yaw", ((event.clientX - rect.left) / rect.width - 0.5) * 12 + "deg");
-  });
-  print.addEventListener("pointerleave", () => {
-    print.style.removeProperty("--pitch");
-    print.style.removeProperty("--yaw");
-  });
-}

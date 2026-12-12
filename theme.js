@@ -1,7 +1,6 @@
 // Resolve the palette before the stylesheet paints the page.
 (() => {
   const key = "rdm-portfolio-theme";
-  const system = matchMedia("(prefers-color-scheme: dark)");
   let preference;
   let toggle;
 
@@ -15,7 +14,7 @@
   }
 
   function apply() {
-    const theme = preference ?? (system.matches ? "dark" : "light");
+    const theme = preference ?? "dark";
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]').content =
       theme === "dark" ? "#040508" : "#f6f8fc";
@@ -27,7 +26,12 @@
 
   preference = readPreference();
   apply();
-  system.addEventListener("change", apply);
+  const landscape = document.createElement("link");
+  landscape.rel = "preload";
+  landscape.as = "image";
+  landscape.fetchPriority = "high";
+  landscape.href = preference === "light" ? "assets/field-dawn.webp" : "assets/field-dusk.webp";
+  document.head.append(landscape);
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) {
       preference = readPreference();
