@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Mail01Icon } from '@hugeicons/core-free-icons';
+import Mail01Icon from '@hugeicons/core-free-icons/Mail01Icon';
 
 import './ProfileCard.css';
 

@@ -1,7 +1,7 @@
 // Adapted from Dillion Verma’s Marquee in the 21st registry.
 // https://21st.dev/@dillionverma/components/marquee
 import { Fragment, useEffect, useRef } from "react";
-import { gsap } from "gsap";
+import { gsap } from "../gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 export default function InterestMarquee({ interests }) {

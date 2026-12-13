@@ -15,7 +15,7 @@ export default class SoundEngine {
     }
   }
 
-  play() {
+  play(shing = false) {
     const ctx = this.context;
     if (ctx?.state !== "running") return;
     const now = ctx.currentTime;
@@ -27,6 +27,15 @@ export default class SoundEngine {
       source.connect(gain).connect(ctx.destination);
       source.start(now);
       source.stop(now + duration);
+    }
+    if (shing) {
+      for (const pitch of [1560, 2330, 3940]) {
+        const partial = ctx.createOscillator();
+        partial.frequency.setValueAtTime(pitch * .74, now);
+        partial.frequency.exponentialRampToValueAtTime(pitch, now + .045);
+        strike(partial, .026, .46);
+      }
+      return;
     }
     const click = ctx.createBufferSource();
     click.buffer = this.noise;
@@ -42,5 +51,6 @@ export default class SoundEngine {
 
   close() {
     this.context?.close();
+    this.context = null;
   }
 }

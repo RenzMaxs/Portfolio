@@ -2,7 +2,7 @@
   "name": "rdm-portfolio",
   "private": true,
   "scripts": {
-    "build": "esbuild src/Startup.js --bundle --minify --tree-shaking=true --format=iife --target=es2020 --outfile=assets/startup.js && esbuild src/Portfolio.jsx --bundle --jsx=automatic --loader:.svg=dataurl --minify --tree-shaking=true --format=iife --target=es2020 --outfile=assets/portfolio.js && esbuild src/FieldCamera.js --bundle --minify --tree-shaking=true --format=iife --target=es2020 --outfile=assets/field-camera.js"
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "4.4.0",

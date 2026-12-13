@@ -1,7 +1,7 @@
 // Static section anchors also work before this bundle initializes.
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Flip } from "gsap/Flip";
 
@@ -16,16 +16,18 @@ const links = [...hud.querySelectorAll("a")];
 const sections = links.map(link => document.querySelector(link.hash));
 const indicator = hud.querySelector(".hud-indicator");
 const progress = header.querySelector(".reading-progress i");
+const coarse = matchMedia("(pointer: coarse)");
 let lenis;
 let selected = links[0];
 let sectionStarts = [];
 function syncPreference() {
   lenis?.destroy();
-  lenis = reduced.matches || matchMedia("(pointer: coarse)").matches ? null : new Lenis({ autoRaf: false, syncTouch: false });
+  lenis = reduced.matches || coarse.matches ? null : new Lenis({ autoRaf: false, syncTouch: false });
   lenis?.on("scroll", ScrollTrigger.update);
 }
 syncPreference();
 reduced.addEventListener("change", syncPreference);
+coarse.addEventListener("change", syncPreference);
 gsap.ticker.add(seconds => lenis?.raf(seconds * 1000), false, true);
 
 export function jumpTo(top) {
@@ -37,7 +39,7 @@ export function jumpTo(top) {
 export function restoreWorkScroll(top) {
   lenis?.resize();
   jumpTo(top);
-  ScrollTrigger.refresh();
+  refreshLayout();
 }
 
 const ring = document.querySelector(".return-ring");
@@ -70,8 +72,26 @@ ScrollTrigger.create({
     update(trigger);
   },
 });
-document.fonts.ready.then(() => ScrollTrigger.refresh());
-new ResizeObserver(() => ScrollTrigger.refresh()).observe(document.querySelector("main"));
+// Coalesce layout changes after React commits and image/font loads. A Lenis
+// resize resets its target, so leave an in-flight anchor animation intact.
+let refreshFrame;
+function refreshLayout() {
+  cancelAnimationFrame(refreshFrame);
+  refreshFrame = 0;
+  if (lenis && !lenis.isScrolling) lenis.resize();
+  ScrollTrigger.refresh();
+}
+function requestRefresh() {
+  if (!refreshFrame) refreshFrame = requestAnimationFrame(refreshLayout);
+}
+document.fonts.ready.then(requestRefresh);
+document.fonts.addEventListener("loadingdone", requestRefresh);
+document.addEventListener("load", event => {
+  if (event.target instanceof HTMLImageElement) requestRefresh();
+}, true);
+const layout = new ResizeObserver(requestRefresh);
+for (const element of [header, ...sections]) layout.observe(element);
+window.addEventListener("pageshow", requestRefresh);
 
 document.addEventListener("click", event => {
   const link = event.target.closest?.('a[href^="#"]');
@@ -85,7 +105,7 @@ document.addEventListener("click", event => {
   if (lenis) {
     // The first tap can precede Lenis' debounced measurement of the React islands.
     lenis.resize();
-    lenis.scrollTo(destination);
+    lenis.scrollTo(destination, { onComplete: requestRefresh });
   } else destination.scrollIntoView({ behavior: "instant" });
 });
 

@@ -2,16 +2,14 @@
 
 import React, { isValidElement, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import {
-  CursorPointer01Icon,
-  Download04Icon,
-  Layers01Icon,
-  Notification03Icon,
-  PaintBoardIcon,
-  Rocket01Icon,
-  Settings02Icon,
-  TextFontIcon
-} from '@hugeicons/core-free-icons';
+import CursorPointer01Icon from '@hugeicons/core-free-icons/CursorPointer01Icon';
+import Download04Icon from '@hugeicons/core-free-icons/Download04Icon';
+import Layers01Icon from '@hugeicons/core-free-icons/Layers01Icon';
+import Notification03Icon from '@hugeicons/core-free-icons/Notification03Icon';
+import PaintBoardIcon from '@hugeicons/core-free-icons/PaintBoardIcon';
+import Rocket01Icon from '@hugeicons/core-free-icons/Rocket01Icon';
+import Settings02Icon from '@hugeicons/core-free-icons/Settings02Icon';
+import TextFontIcon from '@hugeicons/core-free-icons/TextFontIcon';
 import './BranchedMenu.css';
 
 export interface BranchedMenuChild {

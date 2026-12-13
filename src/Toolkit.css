@@ -232,13 +232,6 @@
 .skill-readout a span { color: var(--signal); font-size: 22px; }
 .skill-readout a:hover { background: #ffffff12; }
 .skill-readout a:focus-visible { outline-color: white; }
-.skill-extra { margin-top: 20px; }
-.skill-extra summary {
-  cursor: pointer;
-  width: fit-content;
-  padding-block: 12px;
-  font-weight: 600;
-}
 @media(max-width:760px) {
   .skill-layout { grid-template-columns: minmax(0,1fr); gap: 22px; margin-top: 12px; }
   .macro-pad { width: min(100%,420px); transform: rotateX(9deg); --depth: 12px; padding: 0 10px 10px; }

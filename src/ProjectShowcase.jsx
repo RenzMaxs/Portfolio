@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
+import { slash, watchHeading } from "./slash";
+import { gsap } from "./gsap";
 import { Flip } from "gsap/Flip";
+import { jumpTo } from "./motion";
 import { mountDrive, reduced, routeLength } from "./SummaryDrive";
 import storageSource from "../projects/storage.js" with { type: "text" };
 import calculatorSource from "../projects/calculator/Calculator.js" with { type: "text" };
@@ -8,10 +10,10 @@ import gameSource from "../projects/rock-paper-scissors/Rock-Paper-Scissors.js" 
 import "./ProjectShowcase.css";
 
 const repo = "https://github.com/RenzMaxs/Portfolio";
+const filters = ["All projects", "Utilities", "Games", "Websites"];
 const projects = [
   {
-    id: "calculator", name: "Calculator", category: "Utilities", at: 0,
-    description: "A pocket calculator that remembers your work.",
+    id: "calculator", category: "Utilities", at: 0,
     stack: ["JavaScript", "CSS", "localStorage"],
     highlights: [
       "Close the tab midway through a calculation and the display picks up where you left off.",
@@ -20,8 +22,7 @@ const projects = [
     file: "Calculator.js", source: calculatorSource,
   },
   {
-    id: "rock-paper-scissors", name: "Rock Paper Scissors", category: "Games", at: 65,
-    description: "Play the computer and keep your score between visits.",
+    id: "rock-paper-scissors", category: "Games", at: 65,
     stack: ["JavaScript", "DOM", "localStorage"],
     highlights: [
       "Each round pairs your move with a random choice and shows both moves alongside the result.",
@@ -30,8 +31,7 @@ const projects = [
     file: "Rock-Paper-Scissors.js", source: gameSource,
   },
   {
-    id: "breakwater-brawl", name: "Breakwater Brawl", category: "Games", at: 130,
-    description: "A 60-second arcade showdown on the docks.",
+    id: "breakwater-brawl", category: "Games", at: 130,
     stack: ["Canvas", "JavaScript", "Web Audio"],
     highlights: [
       "Face a computer rival in a pixel-art arena with a round timer and live health meters.",
@@ -39,9 +39,7 @@ const projects = [
     ],
   },
   {
-    id: "quintet", name: "Quintet", category: "Websites", at: 195,
-    description: "A space-themed site for friends, published on GitHub Pages.",
-    href: "https://renzmaxs.github.io/quintet/", github: "https://github.com/RenzMaxs/quintet",
+    id: "quintet", category: "Websites", at: 195,
     stack: ["JavaScript", "Canvas", "GitHub Pages"],
     highlights: [
       "A shared list of friends powers both the navigation and individual profile sections.",
@@ -53,15 +51,23 @@ const projects = [
     description: "Four projects by Rensford Dave Macas.",
     github: repo, stack: ["React", "Three.js", "GSAP"],
     highlights: [
-      "I’m Rensford, a BSIT student and full-stack software engineer. My work ranges from a calculator with memory to two browser games and Quintet on GitHub Pages.",
-      "When I close the editor, I’m usually gaming, lifting, or looking for a landscape worth photographing.",
+      "The calculator and Rock Paper Scissors save your progress locally. Breakwater Brawl and Quintet use Canvas for the action and the night sky.",
+      "All four projects run in the browser. You can try each demo below.",
     ],
   },
-].map(project => ({
-  href: "projects/" + project.id + "/index.html",
-  github: repo + "/tree/main/projects/" + project.id,
-  ...project,
-}));
+].map(project => {
+  if (project.id === "overview") return project;
+  // Read the public catalog once, before the interactive island replaces it.
+  const card = document.querySelector(`[data-project="${project.id}"]`);
+  const [demo, source] = card.querySelectorAll("a");
+  return {
+    ...project,
+    name: card.querySelector("h3").textContent,
+    description: card.querySelector("p").textContent,
+    href: demo.getAttribute("href"),
+    github: source.getAttribute("href"),
+  };
+});
 const stops = projects.map(project => project.at);
 
 function Icon({ name }) {
@@ -119,7 +125,7 @@ function Showroom({ inspect }) {
   const [filter, setFilter] = useState("All projects");
   return <div className="showroom" id="showroom">
     <div className="work-filters" role="group" aria-label="Filter projects">
-      {["All projects", "Utilities", "Games", "Websites"].map(label =>
+      {filters.map(label =>
         <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>{label}</button>)}
     </div>
     <div className="work-grid">
@@ -142,8 +148,11 @@ function Drawer({ project, close }) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
+    jumpTo(scrollY);
     dialog.showModal();
+    const stopCut = slash(dialog);
     return () => {
+      stopCut?.();
       dialog.close();
       opener?.focus({ preventScroll: true });
     };
@@ -158,7 +167,7 @@ function Drawer({ project, close }) {
   const summary = project.id === "overview";
   return <dialog className="work-drawer" ref={ref} aria-labelledby="case-title" data-lenis-prevent=""
     onCancel={event => { event.preventDefault(); dismiss(); }}
-    onClick={event => { if (event.clientX < ref.current.getBoundingClientRect().left) dismiss(); }}>
+    onClick={event => { if (event.target === ref.current && event.clientX < ref.current.getBoundingClientRect().left) dismiss(); }}>
     <div className="drawer-top">
       <span>{summary ? "Selected work" : "Case study"} / 0{projects.indexOf(project) + 1}</span>
       <button aria-label="Close project details" onClick={dismiss}>
@@ -173,7 +182,7 @@ function Drawer({ project, close }) {
       {!summary && <Demo project={project}/>}
       <a href={project.github} target="_blank" rel="noopener">GitHub <Icon name="up-right"/></a>
     </div>
-    <h3>{summary ? "About me" : "Highlights"}</h3>
+    <h3>{summary ? "My projects" : "Highlights"}</h3>
     {project.highlights.map(item => <p key={item}>{item}</p>)}
     {project.source && <a className="work-download" download={project.file}
       href={"data:text/javascript;charset=utf-8," + encodeURIComponent(storageSource + "\n" + project.source)}>
@@ -250,6 +259,7 @@ export default function ProjectShowcase() {
   const controller = useRef(null);
   const marker = useRef(null);
 
+  useLayoutEffect(() => watchHeading(root.current.querySelector(".section-heading")), []);
   useLayoutEffect(() => {
     const instance = mountDrive(root.current, stops, setIndex);
     controller.current = instance;

@@ -12,4 +12,12 @@ Edit `src/gym.json` to set the training split, mindset, sessions completed this 
 
 Run `npm run build` after changing the React components, camera, theme, welcome sequence or page scripts. Publish the generated `assets/startup.js`, `assets/portfolio.js`, `assets/portfolio.css` and `assets/field-camera.js` together. Paths are relative to the portfolio directory.
 
-On a fresh visit the player fetches no audio. Playback position and preferences stay in this browser under `renzo_portfolio_music_state` and `renzo_portfolio_sfx`. Serve MP3s with HTTP byte-range support for accurate seeking without downloading an entire track. If the browser blocks autoplay, the Resume control shows the saved time.
+Keep the locally served SVG illustrations `assets/yamato.svg` and `assets/yamato-saya.svg` with the other assets. They use a shared 1400 × 300 viewBox. The animation uses transforms and clipping on HTML wrappers. Reduced motion shows the final arrangement immediately.
+
+## Playback and verification
+
+The startup script owns one audio element. It restores the track, time, volume and mute settings, then attempts playback after the first paint. If the browser requires activation, the blue indicator stays visible until the browser accepts a gesture. Pause and mute persist until a visitor explicitly plays a track. Music and sound effects use separate browser storage keys, `renzo_portfolio_music_state:v1` and `renzo_portfolio_sfx:v1`.
+
+On compact screens the native pill works before the React playlist loads. The first interaction, a restored scroll position or a deep link loads the full interface. The highway draws only when visible.
+
+For a cold mobile audit, use a clean browser profile and serve the site under `/Portfolio/` with gzip for text and HTTP byte ranges for MP3s. Test both allowed and blocked autoplay. Select a second track, seek, adjust volume, then reload and check playback position. Pause or mute and reload again to verify the player stays paused. Check dialog focus, both project modes, and the header and dock after resizing. Page layer variables live in `tokens.css`.

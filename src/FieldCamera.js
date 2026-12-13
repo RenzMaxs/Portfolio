@@ -1,9 +1,33 @@
 import { createHighway } from "./Highway";
 import { compact, mountDepthField, mountPortraitLens } from "./HeroOptics";
-import { isSoftwareRenderer } from "./graphics";
+import { canAccelerate } from "./graphics";
 // A small rangefinder assembled along its optical axis. The same model supplies
 // the scroll sequence used on browsers without a WebGL context.
-import * as T from "three";
+import { ACESFilmicToneMapping, PCFShadowMap, RepeatWrapping, SRGBColorSpace } from "three/src/constants.js";
+import { BoxGeometry } from "three/src/geometries/BoxGeometry.js";
+import { CanvasTexture } from "three/src/textures/CanvasTexture.js";
+import { CylinderGeometry } from "three/src/geometries/CylinderGeometry.js";
+import { DirectionalLight } from "three/src/lights/DirectionalLight.js";
+import { Group } from "three/src/objects/Group.js";
+import { HemisphereLight } from "three/src/lights/HemisphereLight.js";
+import { InstancedMesh } from "three/src/objects/InstancedMesh.js";
+import { LatheGeometry } from "three/src/geometries/LatheGeometry.js";
+import { MathUtils } from "three/src/math/MathUtils.js";
+import { Mesh } from "three/src/objects/Mesh.js";
+import { MeshBasicMaterial } from "three/src/materials/MeshBasicMaterial.js";
+import { MeshStandardMaterial } from "three/src/materials/MeshStandardMaterial.js";
+import { Object3D } from "three/src/core/Object3D.js";
+import { PMREMGenerator } from "three/src/extras/PMREMGenerator.js";
+import { PerspectiveCamera } from "three/src/cameras/PerspectiveCamera.js";
+import { PlaneGeometry } from "three/src/geometries/PlaneGeometry.js";
+import { Scene } from "three/src/scenes/Scene.js";
+import { ShaderMaterial } from "three/src/materials/ShaderMaterial.js";
+import { Shape } from "three/src/extras/core/Shape.js";
+import { ShapeGeometry } from "three/src/geometries/ShapeGeometry.js";
+import { SphereGeometry } from "three/src/geometries/SphereGeometry.js";
+import { TorusGeometry } from "three/src/geometries/TorusGeometry.js";
+import { Vector2 } from "three/src/math/Vector2.js";
+import { WebGLRenderer } from "three/src/renderers/WebGLRenderer.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -13,7 +37,7 @@ const motion = matchMedia("(prefers-reduced-motion: reduce)");
 function createScene(gl, stage, options, state) {
   const canvas = gl.canvas;
   const host = stage.parentElement;
-  const renderer = new T.WebGLRenderer({
+  const renderer = new WebGLRenderer({
     canvas,
     context: gl,
     alpha: true,
@@ -21,29 +45,29 @@ function createScene(gl, stage, options, state) {
   });
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
-  const scene = new T.Scene();
+  const scene = new Scene();
   const room = new RoomEnvironment();
-  const generator = new T.PMREMGenerator(renderer);
+  const generator = new PMREMGenerator(renderer);
   const environment = generator.fromScene(room, 0.04);
   scene.environment = environment.texture;
   room.dispose();
   generator.dispose();
-  const camera = new T.PerspectiveCamera(30, 1, 0.1, 60);
+  const camera = new PerspectiveCamera(30, 1, 0.1, 60);
   camera.position.set(0, 0, 11);
-  const rig = new T.Group();
+  const rig = new Group();
   scene.add(rig);
   const metal = (color, metalness = 0.75, roughness = 0.26) =>
-    new T.MeshStandardMaterial({ color, metalness, roughness });
+    new MeshStandardMaterial({ color, metalness, roughness });
   const alloy = metal(0xbfc1d0),
     black = metal(0x23222b, 0.62, 0.32),
     edge = metal(0x50495a),
     accent = metal(0xffa777, 0.48),
     rubber = metal(0x201f24, 0.05, 0.89);
   function mesh(parent, geometry, material, x, y, z) {
-    const object = new T.Mesh(geometry, material);
+    const object = new Mesh(geometry, material);
     object.castShadow = material.isMeshStandardMaterial;
     object.receiveShadow = material.isMeshStandardMaterial;
     object.position.set(x, y, z);
@@ -56,7 +80,7 @@ function createScene(gl, stage, options, state) {
   function disk(parent, r, depth, mat, x, y, z, forward = true) {
     const object = mesh(
       parent,
-      new T.CylinderGeometry(r, r, depth, 80),
+      new CylinderGeometry(r, r, depth, 80),
       mat,
       x,
       y,
@@ -66,7 +90,7 @@ function createScene(gl, stage, options, state) {
     return object;
   }
   function rim(parent, r, tube, mat, x, y, z) {
-    return mesh(parent, new T.TorusGeometry(r, tube, 10, 96), mat, x, y, z);
+    return mesh(parent, new TorusGeometry(r, tube, 10, 96), mat, x, y, z);
   }
   function label(parent, str, width, x, y, z, color, type = "bold") {
     const c = document.createElement("canvas");
@@ -81,12 +105,12 @@ function createScene(gl, stage, options, state) {
       ctx.scale(2.8, 1);
       ctx.fillText(str, 384 / 2.8, 67, 744 / 2.8);
     } else ctx.fillText(str, 384, 67, 744);
-    const texture = new T.CanvasTexture(c);
-    texture.colorSpace = T.SRGBColorSpace;
+    const texture = new CanvasTexture(c);
+    texture.colorSpace = SRGBColorSpace;
     mesh(
       parent,
-      new T.PlaneGeometry(width, width / 6),
-      new T.MeshBasicMaterial({
+      new PlaneGeometry(width, width / 6),
+      new MeshBasicMaterial({
         map: texture,
         transparent: true,
         depthWrite: false,
@@ -108,11 +132,11 @@ function createScene(gl, stage, options, state) {
     pixels.data.set([n, n - 1, n + 2, 255], i);
   }
   pen.putImageData(pixels, 0, 0);
-  const texture = new T.CanvasTexture(grain);
-  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  const texture = new CanvasTexture(grain);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.repeat.set(4, 2);
-  texture.colorSpace = T.SRGBColorSpace;
-  const leather = new T.MeshStandardMaterial({
+  texture.colorSpace = SRGBColorSpace;
+  const leather = new MeshStandardMaterial({
     map: texture,
     bumpMap: texture,
     bumpScale: 0.027,
@@ -143,7 +167,7 @@ function createScene(gl, stage, options, state) {
   disk(rig, 0.115, 0.055, accent, 1.35, 1.19, 0.03, false);
   box(rig, 0.62, 0.075, 0.42, 0.02, black, -0.18, 1.11, -0.08);
   for (const x of [-1.8, 1.8]) disk(rig, 0.047, 0.025, edge, x, 0.84, 0.555);
-  const optic = new T.Group();
+  const optic = new Group();
   optic.position.set(0.2, -0.12, 0.58);
   rig.add(optic);
   disk(optic, 0.94, 0.19, alloy, 0, 0, 0.025);
@@ -180,7 +204,7 @@ function createScene(gl, stage, options, state) {
   }
   const sections = [];
   function section(z, travel) {
-    const part = new T.Group();
+    const part = new Group();
     optic.add(part);
     part.position.z = z;
     sections.push({ part, z, travel });
@@ -201,8 +225,8 @@ function createScene(gl, stage, options, state) {
   ];
   const sleeve = mesh(
     barrel,
-    new T.LatheGeometry(
-      profile.map(([r, z]) => new T.Vector2(r, z)),
+    new LatheGeometry(
+      profile.map(([r, z]) => new Vector2(r, z)),
       80,
     ),
     black,
@@ -223,7 +247,7 @@ function createScene(gl, stage, options, state) {
   disk(iris, 0.63, 0.03, edge, 0, 0, 0.12);
   for (let i = 0; i < 6; i++) {
     const a = (i * Math.PI) / 3,
-      blade = new T.Shape();
+      blade = new Shape();
     blade.moveTo(0.17, 0);
     blade.lineTo(0.53, -0.31);
     blade.quadraticCurveTo(0.74, -0.06, 0.57, 0.21);
@@ -231,7 +255,7 @@ function createScene(gl, stage, options, state) {
     blade.closePath();
     mesh(
       iris,
-      new T.ShapeGeometry(blade),
+      new ShapeGeometry(blade),
       metal(i % 2 ? 0x595463 : 0x494352),
       0,
       0,
@@ -246,7 +270,7 @@ function createScene(gl, stage, options, state) {
   rim(front, 0.775, 0.027, alloy, 0, 0, 0.14);
   disk(front, 0.732, 0.017, rubber, 0, 0, 0.144);
   // Curved multicoated glass, with an off-axis highlight and an optical pupil.
-  const glass = new T.ShaderMaterial({
+  const glass = new ShaderMaterial({
     vertexShader: `
       varying vec2 glassXY;
       varying vec3 sight;
@@ -281,7 +305,7 @@ function createScene(gl, stage, options, state) {
   });
   const dome = mesh(
     front,
-    new T.SphereGeometry(0.57, 64, 32),
+    new SphereGeometry(0.57, 64, 32),
     glass,
     0,
     0,
@@ -296,12 +320,12 @@ function createScene(gl, stage, options, state) {
   label(front, "Renzo   35 mm", 0.53, 0, 0.65, 0.154, "#dedbe6");
   label(front, "1 : 2.0", 0.38, 0, -0.64, 0.154, "#dedbe6");
   // Repeated engraved index marks on the focusing ring.
-  const ticks = new T.InstancedMesh(
-    new T.BoxGeometry(0.018, 0.055, 0.08),
+  const ticks = new InstancedMesh(
+    new BoxGeometry(0.018, 0.055, 0.08),
     alloy,
     48,
   );
-  const pose = new T.Object3D();
+  const pose = new Object3D();
   for (let i = 0; i < 48; i++) {
     const t = (i * Math.PI) / 24;
     pose.position.set(Math.sin(t) * 0.79, Math.cos(t) * 0.79, -0.01);
@@ -311,8 +335,8 @@ function createScene(gl, stage, options, state) {
   }
   iris.add(ticks);
   scene.environmentIntensity = 0.83;
-  scene.add(new T.HemisphereLight(0xf2e6ff, 0x4a324f, 0.95));
-  const key = new T.DirectionalLight(0xffedd5, 2.6);
+  scene.add(new HemisphereLight(0xf2e6ff, 0x4a324f, 0.95));
+  const key = new DirectionalLight(0xffedd5, 2.6);
   key.position.set(-3.8, 5.2, 6.2);
   key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
@@ -330,7 +354,7 @@ function createScene(gl, stage, options, state) {
   key.shadow.radius = 2.2;
   scene.add(key);
   for (const [x, color] of [[-4, 0xff1e38], [4, 0x0066ff]]) {
-    const rimLight = new T.DirectionalLight(color, 3);
+    const rimLight = new DirectionalLight(color, 3);
     rimLight.position.set(x, 1, -3);
     scene.add(rimLight);
   }
@@ -342,7 +366,7 @@ function createScene(gl, stage, options, state) {
   }, options);
   canvas.addEventListener("webglcontextrestored", () => {
     contextLost = false;
-    schedule();
+    resize();
   }, options);
   let yaw = 0,
     pitch = 0,
@@ -381,7 +405,7 @@ function createScene(gl, stage, options, state) {
     );
     // Front glass leads, followed by the diaphragm and finally the mount sleeve.
     for (const [i, { part, z, travel }] of sections.entries()) {
-      const separation = T.MathUtils.smoothstep(
+      const separation = MathUtils.smoothstep(
         progress,
         (2 - i) * 0.105,
         1 - i * 0.105,
@@ -399,9 +423,8 @@ function createScene(gl, stage, options, state) {
   function resize() {
     const w = stage.clientWidth,
       h = stage.clientHeight;
-    if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 1.6));
-    renderer.setSize(w, h, false);
+    if (!w || !h || contextLost || !visible) return;
+    renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 1.6));
     camera.aspect = w / h;
     camera.position.z = Math.max(8.1, 10.15 / camera.aspect);
     camera.updateProjectionMatrix();
@@ -412,12 +435,12 @@ function createScene(gl, stage, options, state) {
     (e) => {
       if (e.pointerType === "touch" || motion.matches) return;
       const r = host.getBoundingClientRect();
-      pointerX = T.MathUtils.clamp(
+      pointerX = MathUtils.clamp(
         ((e.clientX - r.left) / r.width) * 2 - 1,
         -1,
         1,
       );
-      pointerY = T.MathUtils.clamp(
+      pointerY = MathUtils.clamp(
         ((e.clientY - r.top) / r.height) * 2 - 1,
         -1,
         1,
@@ -469,11 +492,11 @@ window.mountCamera = (stage, options) => {
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting || stage.hidden) return;
     observer.disconnect();
-    const gl = stage.querySelector("canvas").getContext("webgl2", {
+    const gl = canAccelerate() && stage.querySelector("canvas").getContext("webgl2", {
       alpha: true, antialias: true, powerPreference: "low-power",
       failIfMajorPerformanceCaveat: true,
     });
-    if (!gl || isSoftwareRenderer(gl)) return;
+    if (!gl) return;
     try {
       dispose = createScene(gl, stage, options, state);
     } catch (error) {

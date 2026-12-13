@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="300" viewBox="0 0 1400 300">
+ <defs>
+  <linearGradient id="black" x2=".98" y2="0">
+   <stop stop-color="#1b202b"/><stop offset=".12" stop-color="#05070c"/><stop offset=".52" stop-color="#121622"/><stop offset=".74" stop-color="#05070c"/><stop offset="1" stop-color="#10121b"/>
+  </linearGradient>
+  <linearGradient id="rim" x2="0" y2="1">
+   <stop stop-color="#353b47"/><stop offset=".14" stop-color="#62646c"/><stop offset=".18" stop-color="#d3d3cc"/>
+   <stop offset=".24" stop-color="#393a41"/><stop offset=".43" stop-color="#151923"/><stop offset=".82" stop-color="#070910"/>
+   <stop offset=".95" stop-color="#8c8170"/><stop offset="1" stop-color="#1d1817"/>
+  </linearGradient>
+  <linearGradient id="light" x2="1" y2=".04">
+   <stop stop-color="#adb9c9"/><stop offset=".25" stop-color="#59647a"/><stop offset=".52" stop-color="#e0efff"/>
+   <stop offset=".64" stop-color="#333749"/><stop offset=".83" stop-color="#525965"/><stop offset="1" stop-color="#a0b1c3"/>
+  </linearGradient>
+  <pattern id="silk" width="10" height="64" patternUnits="userSpaceOnUse" patternTransform="skewX(-5)">
+   <rect width="10" height="64" fill="#060912"/>
+   <path stroke="#263551" stroke-width="7" d="M5 0V64"/>
+   <path stroke="#647189" d="M3 0V64M6 0V64"/>
+   <path stroke="#0e1322" stroke-width="2" stroke-dasharray="1 2" d="M5 0V64"/>
+  </pattern>
+  <path id="knot" d="M535 151q-20 35-52 29c-39-9 6-36 51-21 26 11 68 25 78 8 8-18-49-21-78-7q-22 16-98 25l-34 8m135-35q-8 22-39 32l-40 12"/>
+ </defs>
+ <path fill="url(#black)" stroke="#343b49" stroke-width="2" d="M383 107Q862 124 1347 51Q1368 54 1358 98Q868 170 383 162Z"/>
+ <g fill="none">
+  <path stroke="url(#light)" d="M388 108Q868 125 1347 52"/>
+  <path stroke="#404a60" stroke-width="10" opacity=".65" d="M402 120Q860 136 1340 64"/>
+  <path stroke="url(#light)" stroke-width="3" d="M402 117Q860 133 1340 61"/>
+  <path stroke="#8997b0" opacity=".5" d="M402 124Q860 140 1340 68"/>
+  <path stroke="#020307" stroke-width="18" d="M407 146Q871 155 1342 86"/>
+  <path stroke="#5b6273" opacity=".6" stroke-width="2" d="M409 160Q860 167 1345 97"/>
+ </g>
+ <path fill="url(#rim)" stroke="#52515a" d="M383 107q12-3 27 0l-2 55q-13 3-25 0ZM1324 54l24-4q19-1 13 47l-30 5Z"/>
+ <path fill="none" stroke="#ae9264" stroke-width="2" d="M409 107 407 162M414 108 412 162M1325 55 1332 101M1320 56 1327 101"/>
+ <ellipse cx="384" cy="134" rx="6" ry="28" fill="#020308" stroke="#59585b"/>
+ <path fill="url(#rim)" d="M515 112q9-33 35-5l4 6h-9q-12-20-21 1Z"/>
+ <path fill="url(#silk)" stroke="#141c2b" d="M466 108H573L568 165H461Z"/>
+ <path fill="none" stroke="#8a2237" stroke-width="5" d="M474 109 469 164M483 109 478 164M560 110 555 165"/>
+ <path fill="none" stroke="#c86465" d="M473 109 468 164M482 109 477 164M559 110 554 165"/>
+ <use href="#knot" fill="none" stroke="#020409" stroke-width="12"/>
+ <use href="#knot" fill="none" stroke="#364363" stroke-width="8"/>
+ <use href="#knot" fill="none" stroke="#8c98ae" stroke-width="4" stroke-dasharray="1 2"/>
+ <use href="#knot" fill="none" stroke="#12192a" stroke-width="3"/>
+ <path fill="none" stroke="#620e22" stroke-width="7" d="M519 148 530 173M526 145 538 171M536 147 545 166"/>
+ <path fill="none" stroke="#d45164" stroke-width="1.5" d="M517 148 528 173M524 145 536 171M534 147 543 166"/>
+</svg>

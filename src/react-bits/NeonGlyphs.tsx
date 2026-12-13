@@ -1,4 +1,4 @@
-import { isSoftwareRenderer } from '../graphics';
+import { canAccelerate } from '../graphics';
 'use client';
 
 import { useEffect, useRef, useState, type HTMLAttributes } from 'react';
@@ -567,7 +567,7 @@ const NeonGlyphs = ({
     if (!container || !canvas) return undefined;
     cancelAnimationFrame(releaseRef.current);
     releaseRef.current = 0;
-    const gl = canvas.getContext('webgl2', {
+    const gl = canAccelerate() && canvas.getContext('webgl2', {
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
@@ -576,7 +576,7 @@ const NeonGlyphs = ({
       powerPreference: 'low-power',
       failIfMajorPerformanceCaveat: true
     });
-    if (!gl || isSoftwareRenderer(gl)) {
+    if (!gl) {
       container.dataset.fallback = '';
       return undefined;
     }

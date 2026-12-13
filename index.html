@@ -6,15 +6,29 @@
     <meta name="theme-color" content="#040508" />
     <meta
       name="description"
-      content="Rensford Dave Macas, Full-Stack Software Engineer. Explore my projects, skills, and the things I do away from the keyboard."
+      content="Rensford Dave Macas, Full-Stack Software Engineer. Explore my interactive 3D websites, browser games, and practical tools."
     />
     <title>Rensford Dave Macas — Portfolio</title>
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
-    <script src="assets/startup.js"></script>
+    <script>
+      // Request only the active landscape, before CSS and the deferred islands.
+      let palette = "dark";
+      try {
+        if (localStorage.getItem("rdm-portfolio-theme") === "light") palette = "light";
+      } catch {}
+      document.documentElement.dataset.theme = palette;
+      const ridge = document.createElement("link");
+      ridge.rel = "preload";
+      ridge.as = "image";
+      ridge.fetchPriority = "high";
+      ridge.href = palette === "light" ? "assets/field-dawn.webp" : "assets/field-dusk.webp";
+      document.head.append(ridge);
+    </script>
+    <script defer src="assets/startup.js"></script>
+    <link rel="preload" href="assets/portrait.webp" imagesrcset="assets/portrait-500.webp 500w, assets/portrait.webp 1000w" imagesizes="(max-width: 768px) 165px, 300px" as="image" fetchpriority="high" />
     <link rel="preload" href="assets/fonts/dm-sans-400.woff" as="font" crossorigin />
     <link rel="preload" href="assets/fonts/dm-sans-600.woff" as="font" crossorigin />
     <link rel="preload" href="assets/fonts/barlow-semi-condensed-800-italic.woff" as="font" crossorigin />
-    <link rel="stylesheet" href="assets/portfolio.css" />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -57,6 +71,9 @@
         <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
         <circle cx="12" cy="13" r="3.5" />
       </symbol>
+      <symbol id="resume-icon" viewBox="0 0 24 24">
+        <path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 5h5" />
+      </symbol>
       <symbol id="weight" viewBox="0 0 24 24">
         <path d="m4 14 6 6m4-16 6 6m-13 7 10-10M2 17l5 5M17 2l5 5" />
       </symbol>
@@ -95,7 +112,12 @@
               </svg>
             </span>
           </button>
-          <div id="playback-control"></div>
+          <div id="playback-control">
+            <button type="button" id="sound" class="sound" aria-pressed="false" aria-label="Play music">
+              <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              <span class="sound-label">Play music</span>
+            </button>
+          </div>
           <details class="volume-menu" data-lenis-prevent>
             <summary aria-label="Music player and playlist" title="Music player and playlist">
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -104,13 +126,13 @@
                 />
               </svg>
             </summary>
-            <div id="volume-control"></div>
+            <div id="volume-control"><span role="status">Loading playlist…</span></div>
           </details>
         </div>
       </div>
       <audio
         id="music"
-        preload="metadata"
+        preload="none"
       ></audio>
       <span class="sr-only" id="audio-status" role="status"></span>
       <div class="reading-progress" aria-hidden="true"><i></i></div>
@@ -130,24 +152,13 @@
           <canvas class="depth-field" aria-hidden="true"></canvas>
           <div class="shell hero">
             <div class="hero-copy">
+              <p class="role"><span class="role-slash" aria-hidden="true">//</span> Full-Stack Software Engineer</p>
               <h1 id="name" aria-label="Rensford Dave Macas">
                 <span class="name-mask"><span>Rensford</span></span>
                 <span class="name-mask"><span>Dave Macas<b>.</b></span></span>
               </h1>
-              <p class="role">
-                <span class="role-slash" aria-hidden="true">//</span>
-                <span class="role-value" aria-hidden="true"
-                  >Full-Stack Software Engineer</span
-                >
-                <span class="sr-only"
-                  >Full-Stack Software Engineer, BSIT Student, Gamer, and Gym
-                  Rat.</span
-                >
-              </p>
-              <p class="intro">
-                I build interactive tools for the web. Away from the keyboard,
-                I’m usually framing a landscape.
-              </p>
+              <p class="hero-subtitle">BSIT Student · Creative&nbsp;Coder · Gamer · Gym&nbsp;Rat</p>
+              <p class="intro">I build interactive 3D experiences for the web and practical tools that remember where you left off.</p>
               <div class="hero-actions">
                 <a class="button primary" data-reticle="VIEW" href="#projects"
                   >View projects <svg><use href="#up-right" /></svg></a
@@ -176,27 +187,28 @@
                 <canvas id="orbit" aria-hidden="true"></canvas>
                 <div id="lanyard">
                   <div class="lanyard-scene">
-                    <div class="pass">
-                      <div class="pass-side pass-front">
+                    <button type="button" class="pass" aria-label="Flip Rensford’s portrait badge" aria-pressed="false">
+                      <span class="pass-side pass-front">
                         <span class="pass-print"><img src="assets/mark.svg" alt="" />Renzo <span>Portrait pass</span></span>
                         <span class="pass-photo">
-                          <img class="face" src="assets/portrait.webp" alt="Rensford Dave Macas"
+                          <img class="face" src="assets/portrait.webp"
+                            srcset="assets/portrait-500.webp 500w, assets/portrait.webp 1000w" sizes="(max-width: 768px) 165px, 300px" alt="Rensford Dave Macas"
                             width="1000" height="914" decoding="async" fetchpriority="high" />
                         </span>
                         <span class="pass-name">Rensford Dave Macas</span>
                         <span class="pass-footer">Software Engineer <i class="barcode"></i></span>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>
               <figcaption class="field-caption">
                 <span class="scene-hint" aria-live="polite"
-                  >Explore lens · Drag to swing · Tap to flip</span
+                  >Drag to swing · Tap to flip</span
                 >
                 <div class="field-controls">
                   <button
-                    id="lens-toggle" hidden data-reticle="VIEW"
+                    id="lens-toggle" data-reticle="VIEW"
                     type="button"
                     aria-controls="field-camera"
                     aria-expanded="false"
@@ -237,15 +249,12 @@
       <section class="section shell about" id="about" tabindex="-1">
         <div class="section-heading">
           <div class="eyebrow"><i></i> About me</div>
-          <div data-scroll-heading>
-            <h2>Behind the <span>code.</span></h2>
-          </div>
+          <h2>Behind the <span>code.</span></h2>
         </div>
         <div class="about-body">
           <p>
-            I’m Rensford Dave Macas, a full-stack software engineer. I enjoy the
-            moment a few lines of code turn into something someone can actually
-            use.
+            At Macas Printing Services, I helped customers and kept printers running.
+            Now I’m studying IT and bringing that same hands-on approach to software.
           </p>
           <p>
             Away from the keyboard, you’ll find me framing a landscape or
@@ -254,6 +263,7 @@
           <div class="hobbies">
             <button type="button" data-photo-gallery aria-haspopup="dialog" aria-controls="photo-gallery"><svg aria-hidden="true"><use href="#camera" /></svg> Landscape photography <span aria-hidden="true">↗</span></button>
             <button type="button" aria-haspopup="dialog" aria-controls="gym-log"><svg aria-hidden="true"><use href="#weight" /></svg> Gym workouts <span aria-hidden="true">↗</span></button>
+            <button type="button" aria-haspopup="dialog" aria-controls="resume"><svg aria-hidden="true"><use href="#resume-icon" /></svg> Resume / Background <span aria-hidden="true">↗</span></button>
           </div>
         </div>
         <div id="profile-display"></div>
@@ -262,23 +272,46 @@
         <div class="shell">
           <div class="section-heading">
             <div class="eyebrow"><i></i> Skills</div>
-            <div data-scroll-heading>
-              <h2>My <span>toolkit.</span></h2>
-            </div>
+            <h2>My <span>toolkit.</span></h2>
           </div>
           <div id="toolkit">
-            <p>JavaScript, TypeScript, Python, Rust, HTML5, CSS3, React, Git, GitHub, JSON &amp; APIs, WebGL, C, C++, Java, C#, Web Storage and Node.js.</p>
+            <p>JavaScript, TypeScript, Python, Rust, HTML5, CSS3, React, Git, GitHub, JSON &amp; APIs and WebGL.</p>
+          </div>
+          <div class="coursework">
+            <h3>Coursework &amp; Secondary</h3>
+            <ul><li>C</li><li>C++</li><li>Java</li><li>C#</li><li>Node.js</li><li>Web Storage</li></ul>
           </div>
         </div>
       </section>
+      <div id="yamato" aria-hidden="true"></div>
       <section class="shell" id="projects" tabindex="-1" aria-label="Selected work">
         <div class="work-vignette" aria-hidden="true"></div>
         <div id="work-cards">
           <h2>Selected <span>work.</span></h2>
-          <a href="projects/calculator/index.html">Calculator</a>
-          <a href="projects/rock-paper-scissors/index.html">Rock Paper Scissors</a>
-          <a href="projects/breakwater-brawl/index.html">Breakwater Brawl</a>
-          <a href="https://renzmaxs.github.io/quintet/">Quintet</a>
+          <article data-project="calculator">
+            <h3>Calculator</h3>
+            <p>A pocket calculator saves unfinished expressions between visits.</p>
+            <a href="projects/calculator/index.html" aria-label="Live demo of Calculator">Live demo</a>
+            <a href="https://github.com/RenzMaxs/Portfolio/tree/main/projects/calculator" aria-label="GitHub for Calculator">GitHub</a>
+          </article>
+          <article data-project="rock-paper-scissors">
+            <h3>Rock Paper Scissors</h3>
+            <p>Play against the computer and keep your score between visits.</p>
+            <a href="projects/rock-paper-scissors/index.html" aria-label="Live demo of Rock Paper Scissors">Live demo</a>
+            <a href="https://github.com/RenzMaxs/Portfolio/tree/main/projects/rock-paper-scissors" aria-label="GitHub for Rock Paper Scissors">GitHub</a>
+          </article>
+          <article data-project="breakwater-brawl">
+            <h3>Breakwater Brawl</h3>
+            <p>Face a computer rival in a 60-second pixel-art brawl on the docks.</p>
+            <a href="projects/breakwater-brawl/index.html" aria-label="Live demo of Breakwater Brawl">Live demo</a>
+            <a href="https://github.com/RenzMaxs/Portfolio/tree/main/projects/breakwater-brawl" aria-label="GitHub for Breakwater Brawl">GitHub</a>
+          </article>
+          <article data-project="quintet">
+            <h3>Quintet</h3>
+            <p>Browse friends’ photos and stories against an animated starfield.</p>
+            <a href="https://renzmaxs.github.io/quintet/" aria-label="Live demo of Quintet">Live demo</a>
+            <a href="https://github.com/RenzMaxs/quintet" aria-label="GitHub for Quintet">GitHub</a>
+          </article>
           <a href="assets/Ferrari-458-CREDITS.txt">Cockpit model credit</a>
         </div>
         <div id="summary" tabindex="-1"></div>
@@ -288,11 +321,27 @@
         <div class="shell contact-inner">
           <div class="section-heading">
             <div class="eyebrow"><i></i> Contact me</div>
-            <div data-scroll-heading>
-              <h2>Get in <span>touch.</span></h2>
-            </div>
+            <h2>Get in <span>touch.</span></h2>
           </div>
           <div id="contact-actions"><a href="mailto:Renzfordmacas2007@gmail.com">Renzfordmacas2007@gmail.com</a></div>
+          <div class="socials">
+            <a class="social-card" href="mailto:Renzfordmacas2007@gmail.com">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+              Email <svg aria-hidden="true"><use href="#up-right"/></svg>
+            </a>
+            <a class="social-card" href="https://www.linkedin.com/in/rensford-dave-macas-184439455/" target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><path d="M3 10h4v11H3zM11 10h4v1a4 4 0 0 1 7 3v7h-4v-6a1.5 1.5 0 0 0-3 0v6h-4z"/></svg>
+              LinkedIn <svg aria-hidden="true"><use href="#up-right"/></svg>
+            </a>
+            <a class="social-card" href="https://github.com/renzmaxs" target="_blank" rel="noopener noreferrer">
+              <img src="assets/key-icons/github.svg" width="24" height="24" alt="" loading="lazy"/>
+              GitHub <svg aria-hidden="true"><use href="#up-right"/></svg>
+            </a>
+            <div class="social-card cv-card">
+              <button type="button" aria-haspopup="dialog" aria-controls="resume" aria-label="Quick view Resume / CV"><svg aria-hidden="true"><use href="#resume-icon"/></svg>Resume / CV <span>Quick view</span></button>
+              <a href="assets/Rensford-Dave-Macas-CV.pdf" download="Rensford-Dave-Macas-CV.pdf" data-reticle="PDF">Download CV (PDF) <svg aria-hidden="true"><use href="#down"/></svg></a>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -322,6 +371,45 @@
           <button class="studio-close" aria-label="Close workouts" autofocus>×</button>
         </div>
         <div id="gym-stats"></div>
+      </div>
+    </dialog>
+    <dialog class="studio" data-lenis-prevent id="resume" aria-labelledby="resume-title">
+      <div class="studio-panel">
+        <div class="studio-bar">
+          <h2 id="resume-title">Resume / <em>Background</em></h2>
+          <button class="studio-close" aria-label="Close resume" autofocus>×</button>
+        </div>
+        <div class="resume-body">
+          <a class="button primary" href="assets/Rensford-Dave-Macas-CV.pdf" download="Rensford-Dave-Macas-CV.pdf">Download CV (PDF) <svg aria-hidden="true"><use href="#down"/></svg></a>
+          <h3>Education</h3>
+          <ol>
+            <li><span>2025 – Present · Expected 2029</span>
+              <h4>Northwestern Mindanao State College of Science and Technology</h4>
+              <p>BS Information Technology</p>
+              <p>Programming, Database Management, Networking</p>
+            </li>
+            <li><span>2019 – 2025</span>
+              <h4>Ozamiz City School of Arts and Trades</h4>
+              <p>STEM Strand · Graduated with High Honors</p>
+              <p>1st Placer — Division of Science and Technology Fair 2024</p>
+            </li>
+            <li><span>2013 – 2019</span>
+              <h4>Ozamiz City Central School</h4>
+              <p>Academic Achiever · Graduated with Honors</p>
+            </li>
+          </ol>
+          <h3>Experience</h3>
+          <ol>
+            <li><span>2017 – 2025</span>
+              <h4>Macas Printing Services — Vice Manager</h4>
+              <p>Maintained and troubleshot hardware and printing equipment, provided technical support to customers, kept financial records and coordinated inventory and supplies.</p>
+            </li>
+          </ol>
+          <h3>Languages</h3>
+          <p>English · Bisaya · Japanese</p>
+          <h3>Core strengths</h3>
+          <p>Programming, Hardware, Problem-Solving, Leadership, Customer Service, Adaptability</p>
+        </div>
       </div>
     </dialog>
     <footer class="shell">

@@ -1,5 +1,13 @@
-import * as T from "three";
-import { isSoftwareRenderer } from "./graphics";
+import { BufferGeometry } from "three/src/core/BufferGeometry.js";
+import { Color } from "three/src/math/Color.js";
+import { DoubleSide } from "three/src/constants.js";
+import { Float32BufferAttribute } from "three/src/core/BufferAttribute.js";
+import { Mesh } from "three/src/objects/Mesh.js";
+import { PerspectiveCamera } from "three/src/cameras/PerspectiveCamera.js";
+import { Scene } from "three/src/scenes/Scene.js";
+import { ShaderMaterial } from "three/src/materials/ShaderMaterial.js";
+import { WebGLRenderer } from "three/src/renderers/WebGLRenderer.js";
+import { canAccelerate } from "./graphics";
 
 // A continuous faceted shell. World-space distance along it anchors every rib,
 // lane marking and reflection, including when the driver scrolls backwards.
@@ -57,20 +65,19 @@ void main() {
 }`;
 
 function tunnel(canvas, gl) {
-  const renderer = new T.WebGLRenderer({ canvas, context: gl });
-  renderer.setPixelRatio(isSoftwareRenderer(gl) ? .85 : Math.min(devicePixelRatio, 1.5));
-  const scene = new T.Scene();
-  scene.background = new T.Color(0xc5e1ff);
-  const camera = new T.PerspectiveCamera(60, 1, .05, 160);
+  const renderer = new WebGLRenderer({ canvas, context: gl });
+  const scene = new Scene();
+  scene.background = new Color(0xc5e1ff);
+  const camera = new PerspectiveCamera(60, 1, .05, 160);
   const vertices = [];
   for (let i = 1; i < profile.length; i++) {
     const a = profile[i - 1], b = profile[i];
     vertices.push(...a, 2, ...b, 2, ...a, -425, ...a, -425, ...b, 2, ...b, -425);
   }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
-  const material = new T.ShaderMaterial({
-    side: T.DoubleSide,
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+  const material = new ShaderMaterial({
+    side: DoubleSide,
     vertexShader: `
       varying vec3 point;
       void main() {
@@ -79,10 +86,12 @@ function tunnel(canvas, gl) {
       }`,
     fragmentShader,
   });
-  scene.add(new T.Mesh(geometry, material));
+  scene.add(new Mesh(geometry, material));
   return {
     resize(width, height) {
-      renderer.setSize(width, height, false);
+      const ratio = Math.min(devicePixelRatio, 1.5);
+      if (canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio))
+        renderer.setDrawingBufferSize(width, height, ratio);
       camera.aspect = width / height;
     },
     draw(metres, steer, speed) {
@@ -104,10 +113,12 @@ function tunnel(canvas, gl) {
 // Project the same arches when WebGL2 is unavailable.
 function fallback(canvas) {
   const pen = canvas.getContext("2d");
-  let w, h;
+  let w, h, dpr;
   return {
     resize(width, height) {
       const ratio = Math.min(devicePixelRatio, 1.5);
+      if (w === width && h === height && dpr === ratio) return;
+      dpr = ratio;
       w = width;
       h = height;
       canvas.width = w * ratio;
@@ -175,6 +186,7 @@ function fallback(canvas) {
 }
 
 export function createHighway(canvas) {
+  if (!canAccelerate()) return fallback(canvas);
   const gl = canvas.getContext("webgl2", { alpha: false, powerPreference: "low-power" });
   return gl ? tunnel(canvas, gl) : fallback(canvas);
 }

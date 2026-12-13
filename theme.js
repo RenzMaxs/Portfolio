@@ -24,14 +24,8 @@
     }
   }
 
-  preference = readPreference();
+  preference = document.documentElement.dataset.theme;
   apply();
-  const landscape = document.createElement("link");
-  landscape.rel = "preload";
-  landscape.as = "image";
-  landscape.fetchPriority = "high";
-  landscape.href = preference === "light" ? "assets/field-dawn.webp" : "assets/field-dusk.webp";
-  document.head.append(landscape);
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) {
       preference = readPreference();

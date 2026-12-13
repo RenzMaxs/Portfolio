@@ -11,7 +11,8 @@ import {
   type ReactNode
 } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { VolumeHighIcon, VolumeLowIcon } from '@hugeicons/core-free-icons';
+import VolumeHighIcon from '@hugeicons/core-free-icons/VolumeHighIcon';
+import VolumeLowIcon from '@hugeicons/core-free-icons/VolumeLowIcon';
 import './ElasticSlider.css';
 
 export interface ElasticSliderProps {

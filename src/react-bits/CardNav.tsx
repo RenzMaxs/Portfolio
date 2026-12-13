@@ -13,7 +13,7 @@ import {
   type ReactNode
 } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
+import ArrowUpRight01Icon from '@hugeicons/core-free-icons/ArrowUpRight01Icon';
 import './CardNav.css';
 
 export interface CardNavLink {

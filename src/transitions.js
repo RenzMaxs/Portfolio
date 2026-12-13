@@ -1,4 +1,4 @@
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 
 const dialog = document.getElementById("welcome");
 const nameLines = gsap.utils.toArray(".name-mask > span");
@@ -100,7 +100,7 @@ requestAnimationFrame(() => {
     });
   });
 
-  motion.add("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
+  motion.add("(min-width: 769px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)", () => {
     if (navigator.maxTouchPoints > 0) return;
     const cursor = document.querySelector(".optical-cursor");
     const dot = cursor.querySelector("i");
@@ -119,6 +119,7 @@ requestAnimationFrame(() => {
       target?.style.removeProperty("--pull-y");
       target = null;
       cursor.removeAttribute("data-target");
+      label.textContent = "";
     }
 
     function hide() {
@@ -134,6 +135,8 @@ requestAnimationFrame(() => {
       }
 
       const { clientX: x, clientY: y } = event;
+      cursor.toggleAttribute("data-left", x > innerWidth - 86);
+      cursor.toggleAttribute("data-above", y > innerHeight - 56);
       if (!visible) {
         cursor.dataset.visible = "";
         ringX(x, x);
@@ -146,7 +149,8 @@ requestAnimationFrame(() => {
       dotX(x);
       dotY(y);
 
-      const next = event.target.closest("a[href], button:enabled, summary, .drive-view");
+      const next = event.target.closest(".social-card") ??
+        event.target.closest("a[href], button:enabled, summary, .drive-view");
       if (next !== target) {
         release();
         target = next;
@@ -157,7 +161,7 @@ requestAnimationFrame(() => {
           bounds = target.getBoundingClientRect();
         }
       }
-      if (target && !target.closest("#projects")) {
+      if (target?.matches(".hero-actions a, .social-card")) {
         const dx = (x - bounds.left - bounds.width / 2) * .24;
         const dy = (y - bounds.top - bounds.height / 2) * .24;
         const limit = Math.min(1, 12 / (Math.hypot(dx, dy) || 1));

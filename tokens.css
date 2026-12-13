@@ -18,6 +18,21 @@
   --action: var(--accent-red);
   --accent-text: #ff5266;
   --contact-spotlight: rgb(215 234 255 / .18);
+  /* Page layers. Isolated scenes keep their own internal depth order.
+     showModal() uses the browser top layer above all document layers.
+     The slash stays local to its dialog or isolated heading. */
+  --z-canvas: -1;
+  --z-content: 0;
+  --z-sticky: 2;
+  --z-particles: 5;
+  --z-hud: 10;
+  --z-header: 20;
+  --z-music: 25;
+  --z-skip: 30;
+  --z-dialog: 40;
+  --z-slash: 50;
+  --z-preloader: 60;
+  --z-cursor: 70;
   --dock-space: 0px;
   --progress-spectrum: linear-gradient(90deg, var(--accent-red) 0 35%, var(--text-primary) 49%, var(--accent-blue) 65%, var(--accent-cyan));
   --display-italic: "Barlow Semi Condensed", "Barlow Condensed", sans-serif;

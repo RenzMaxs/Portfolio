@@ -48,8 +48,8 @@ function syncLens() {
   } else {
     delete stage.dataset.posterFrame;
   }
-  lensButton.setAttribute("aria-expanded", String(open));
-  const label = open ? "Close lens" : "Explore lens";
+  lensButton.setAttribute("aria-expanded", String(!pass && open));
+  const label = !pass && open ? "Close lens" : "Explore lens";
   if (lensButton.lastElementChild.textContent !== label)
     lensButton.lastElementChild.textContent = label;
   let caption = "Renzo field camera";
@@ -57,7 +57,7 @@ function syncLens() {
   if (target > 0.45) caption = "Six-blade aperture";
   if (target > 0.77) caption = "Bayonet mount and contacts";
   if (open) caption = "Mount, aperture and front glass";
-  if (pass) caption = "Explore lens · Drag to swing · Tap to flip";
+  if (pass) caption = "Drag to swing · Tap to flip";
   if (hint.textContent !== caption) hint.textContent = caption;
   camera?.update(target, easeLens);
 }
@@ -101,7 +101,7 @@ for (const element of [header, panel, home]) layout.observe(element);
 window.addEventListener(
   "scroll",
   () => {
-    if (!scrollFrame) scrollFrame = window.portfolioFrame(() => readScroll());
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => readScroll());
   },
   { ...options, passive: true },
 );
@@ -110,15 +110,20 @@ passButton.addEventListener("click", () => {
   const pass = portrait.hidden;
   passButton.setAttribute("aria-pressed", String(pass));
   portrait.hidden = !pass;
-  stage.hidden = lensButton.hidden = pass;
+  stage.hidden = pass;
   passButton.lastElementChild.textContent = pass
     ? "View camera"
     : "Portrait pass";
   syncLens();
 }, options);
 lensButton.addEventListener("click", () => {
+  if (!portrait.hidden) {
+    passButton.click();
+    manual = { value: 1, anchor: scrollProgress };
+  } else {
+    manual = { value: target >= 0.995 ? 0 : 1, anchor: scrollProgress };
+  }
   easeLens = true;
-  manual = { value: target >= 0.995 ? 0 : 1, anchor: scrollProgress };
   syncLens();
 }, options);
 measure();

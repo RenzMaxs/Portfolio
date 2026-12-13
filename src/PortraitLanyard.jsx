@@ -2,12 +2,12 @@ import React, { useEffect, useRef, useState } from "react";
 
 const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
 
-export default function PortraitLanyard() {
+export default function PortraitLanyard({ initialFlip }) {
   const surface = useRef(null);
   const badge = useRef(null);
   const ribbon = useRef(null);
   const dragged = useRef(false);
-  const [flipped, setFlipped] = useState(false);
+  const [flipped, setFlipped] = useState(initialFlip);
 
   useEffect(() => {
     let dispose;
@@ -167,10 +167,10 @@ export default function PortraitLanyard() {
     size();
     resize.observe(stage);
     observer.observe(stage);
-    card.addEventListener("pointerdown", grab);
-    card.addEventListener("pointermove", move);
-    card.addEventListener("pointerup", release);
-    card.addEventListener("pointercancel", release);
+    card.addEventListener("pointerdown", grab, { passive: true });
+    card.addEventListener("pointermove", move, { passive: true });
+    card.addEventListener("pointerup", release, { passive: true });
+    card.addEventListener("pointercancel", release, { passive: true });
     card.addEventListener("lostpointercapture", release);
     card.addEventListener("keydown", key);
     preference.addEventListener("change", reset);
@@ -241,6 +241,7 @@ export default function PortraitLanyard() {
                 className="face"
                 draggable="false"
                 src="assets/portrait.webp"
+                srcSet="assets/portrait-500.webp 500w, assets/portrait.webp 1000w" sizes="(max-width: 768px) 165px, 300px"
                 alt="Portrait of Rensford Dave Macas"
                 width="1000" height="914" decoding="async" fetchPriority="high"
               />
@@ -264,9 +265,9 @@ export default function PortraitLanyard() {
           </span>
           <span className="pass-side pass-back" aria-hidden={!flipped}>
             <img src="assets/mark.svg" alt="" />
-            <strong>Off the clock.</strong>
-            <span>Landscape photography</span>
-            <span>Gym workouts</span>
+            <strong>Renzo</strong>
+            <span>BS Information Technology</span>
+            <span>Expected graduation · 2029</span>
             <i className="barcode" />
           </span>
         </span>
@@ -274,7 +275,7 @@ export default function PortraitLanyard() {
       <span id="lanyard-help" className="sr-only">
         Hover or focus to magnify the portrait. Drag to swing.
         Use the arrow keys to nudge the badge. Tap or press Enter
-        to flip it. The reverse lists landscape photography and gym workouts.
+        to flip it. The reverse shows my degree and expected graduation year.
       </span>
     </div>
   );

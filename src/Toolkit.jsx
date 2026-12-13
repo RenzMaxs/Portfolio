@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { Flip } from "gsap/Flip";
 import DecryptedText from "./react-bits/DecryptedText";
 import atom from "../assets/key-icons/react.svg";
@@ -17,8 +17,9 @@ const skills = [
   ["⑂", "Git", "Version Control", 3, "I isolate changes on branches, compare revisions and merge features into the main project."],
   ["GH", "GitHub", "Hosting & Workflows", 3, "I host repositories, review changes and publish front-end projects with GitHub Pages."],
   ["{ }", "JSON & APIs", "Data & Integration", 3, "I fetch JSON, map responses to interface elements and handle missing data and failed requests."],
-  ["⬡", "WebGL / Creative Web", "3D & Graphics", 2, "I use Three.js to light 3D scenes and animate objects in response to pointer movement."],
+  ["⬡", "WebGL", "3D & Graphics", 2, "I use Three.js to light 3D scenes and animate objects in response to pointer movement."],
 ];
+const keys = [...skills, ["SFX", "Sound effects"]];
 const shortcuts = "1234567890-";
 const levels = ["Learning", "Familiar", "Proficient", "Advanced"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,18 +63,26 @@ function Readout({ index, tag }) {
   </article>;
 }
 
+const soundKey = "renzo_portfolio_sfx:v1";
+
 export default function Toolkit() {
   const [index, select] = useState(0);
   const [sound, setSound] = useState(() => {
-    try { return localStorage.getItem("renzo_portfolio_sfx") === "true"; }
+    try {
+      const raw = localStorage.getItem(soundKey);
+      if (raw === null) return localStorage.getItem("renzo_portfolio_sfx") === "true";
+      const saved = JSON.parse(raw);
+      return saved?.version === 1 && saved.enabled === true;
+    }
     catch { return false; }
   });
   function changeSound(value) {
+    if (!value) engine.close();
     setSound(value);
-    try { localStorage.setItem("renzo_portfolio_sfx", String(value)); } catch {}
+    try { localStorage.setItem(soundKey, JSON.stringify({ version: 1, enabled: value })); } catch {}
   }
-  function strike() {
-    engine.enable().then(() => engine.play()).catch(() => changeSound(false));
+  function strike(shing = false) {
+    engine.enable().then(() => engine.play(shing)).catch(() => changeSound(false));
   }
   const [engine] = useState(() => new SoundEngine());
   const pad = useRef(null);
@@ -88,13 +97,20 @@ export default function Toolkit() {
   }, [index]);
 
   useEffect(() => {
+    if (!sound) return;
+    const shing = () => strike(true);
+    document.addEventListener("portfolio:shing", shing);
+    return () => document.removeEventListener("portfolio:shing", shing);
+  }, [engine, sound]);
+
+  useEffect(() => {
     function shortcut(event) {
       const i = shortcuts.indexOf(event.key);
       if (i < 0 || event.key.length !== 1 || event.repeat || event.defaultPrevented ||
           event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           event.target.isContentEditable ||
           event.target.closest?.('input, textarea, select, [role="textbox"], [role="combobox"]') ||
-          document.querySelector('dialog[open], [aria-modal="true"]:not([hidden])')) return;
+          document.querySelector('.volume-menu[open], dialog[open], [aria-modal="true"]:not([hidden])')) return;
       const rect = pad.current.getBoundingClientRect();
       if (rect.bottom <= 0 || rect.top >= innerHeight) return;
       event.preventDefault();
@@ -139,7 +155,7 @@ export default function Toolkit() {
             <b>RDM / 12</b><span data-on={sound}>SFX {sound ? "ON" : "OFF"}</span>
           </div>
           <div className="keyboard" role="group" aria-label="Skill keypad" aria-describedby="pad-help">
-            {[...skills, ["SFX", "Sound effects"]].map(([legend, title], i) => {
+            {keys.map(([legend, title], i) => {
               const audio = i === skills.length;
               return <button type="button" className="skill-key" key={title} data-blue={i >= 5}
                 aria-pressed={audio ? sound : index === i} aria-label={audio ? "SFX, sound effects" : title}
@@ -159,9 +175,5 @@ export default function Toolkit() {
       </div>
       <Readout index={index} tag={tag} />
     </div>
-    <details className="skill-extra">
-      <summary>More languages and tools</summary>
-      <p>C · C++ · Java · C# · Web Storage · Node.js</p>
-    </details>
   </>;
 }

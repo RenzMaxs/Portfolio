@@ -1,15 +1,30 @@
-import * as T from "three";
-import { isSoftwareRenderer } from "./graphics";
+import { BufferGeometry } from "three/src/core/BufferGeometry.js";
+import { Color } from "three/src/math/Color.js";
+import { Float32BufferAttribute } from "three/src/core/BufferAttribute.js";
+import { MathUtils } from "three/src/math/MathUtils.js";
+import { Mesh } from "three/src/objects/Mesh.js";
+import { OrthographicCamera } from "three/src/cameras/OrthographicCamera.js";
+import { PerspectiveCamera } from "three/src/cameras/PerspectiveCamera.js";
+import { PlaneGeometry } from "three/src/geometries/PlaneGeometry.js";
+import { Points } from "three/src/objects/Points.js";
+import { SRGBColorSpace } from "three/src/constants.js";
+import { Scene } from "three/src/scenes/Scene.js";
+import { ShaderMaterial } from "three/src/materials/ShaderMaterial.js";
+import { Texture } from "three/src/textures/Texture.js";
+import { Vector2 } from "three/src/math/Vector2.js";
+import { Vector3 } from "three/src/math/Vector3.js";
+import { WebGLRenderer } from "three/src/renderers/WebGLRenderer.js";
+import { canAccelerate } from "./graphics";
 
 export const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const clamp = T.MathUtils.clamp;
+const clamp = MathUtils.clamp;
 
 // Each surface starts on first intersection. A draw requests another frame only
 // while something is moving. In particular, a hidden pass owns no initial GPU work.
 function surface(canvas, create) {
   const events = new AbortController();
-  const options = { signal: events.signal };
+  const options = { signal: events.signal, passive: true };
   let visible = false, lost = false, frame = 0, renderer, effect;
 
   function invalidate() {
@@ -40,9 +55,9 @@ function surface(canvas, create) {
     visible = entry.isIntersecting;
     if (!visible) return pause();
     if (!renderer) {
-      const gl = canvas.getContext("webgl2", { alpha: true, powerPreference: "low-power" });
+      const gl = canAccelerate() && canvas.getContext("webgl2", { alpha: true, powerPreference: "low-power" });
       if (!gl) return dispose();
-      renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true });
+      renderer = new WebGLRenderer({ canvas, context: gl, alpha: true });
       effect = create(renderer, invalidate, options);
       size.observe(canvas);
     }
@@ -82,36 +97,35 @@ function surface(canvas, create) {
 export function mountDepthField(panel) {
   const canvas = panel.querySelector(".depth-field");
   return surface(canvas, (renderer, invalidate, options) => {
-    const software = isSoftwareRenderer(renderer.getContext());
-    const camera = new T.PerspectiveCamera(50, 1, 0.1, 32);
-    const scene = new T.Scene();
-    const target = new T.Vector3();
-    const geometry = new T.BufferGeometry();
+    const camera = new PerspectiveCamera(50, 1, 0.1, 32);
+    const scene = new Scene();
+    const target = new Vector3();
+    const geometry = new BufferGeometry();
     const positions = [], diameters = [];
     // Project rows of registration points toward the ridgeline.
-    for (let row = 0; row < (compact.matches ? 22 : 28); row++) {
+    for (let row = 0; row < (compact.matches ? 20 : 28); row++) {
       for (let col = -32; col <= 32; col++) {
         positions.push(col * 0.64, -1.65, -3.3 - row * 0.64);
         diameters.push(0);
       }
     }
     // Fixed positions keep the same flecks in view after a resize.
-    const random = T.MathUtils.seededRandom;
+    const random = MathUtils.seededRandom;
     random(37);
-    for (let i = 0; i < (compact.matches ? 180 : 240); i++) {
+    for (let i = 0; i < (compact.matches ? 160 : 240); i++) {
       const depth = 3 + random() * 10;
       positions.push((random() - .5) * depth * 2.8, (random() - .5) * depth, -depth);
       diameters.push(i % 7 ? 1.2 + random() * 3 : 10 + random() * 24);
     }
-    geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("diameter", new T.Float32BufferAttribute(diameters, 1));
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("diameter", new Float32BufferAttribute(diameters, 1));
     const uniforms = {
-      crimson: { value: new T.Color(0xff1e38) },
-      cobalt: { value: new T.Color(0x0066ff) },
+      crimson: { value: new Color(0xff1e38) },
+      cobalt: { value: new Color(0x0066ff) },
       dpr: { value: 1 },
       time: { value: 0 },
     };
-    const material = new T.ShaderMaterial({
+    const material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
       depthTest: false,
@@ -149,7 +163,7 @@ export function mountDepthField(panel) {
           #include <colorspace_fragment>
         }`,
     });
-    scene.add(new T.Points(geometry, material));
+    scene.add(new Points(geometry, material));
     panel.addEventListener("pointermove", event => {
       if (reduced.matches || event.pointerType === "touch") return;
       const rect = panel.getBoundingClientRect();
@@ -170,7 +184,7 @@ export function mountDepthField(panel) {
       },
       draw(now) {
         const moving = camera.position.distanceToSquared(target) > 1e-7;
-        const drift = !software && !reduced.matches;
+        const drift = !reduced.matches;
         if (drift && !moving && now - last < 33) return true;
         camera.position.lerp(target, 0.06);
         if (drift) uniforms.time.value = now * .00024;
@@ -220,11 +234,11 @@ export function mountPortraitLens(card) {
   const image = photo.querySelector("img");
   const readout = photo.querySelector(".lens-position");
   return surface(canvas, (renderer, invalidate, options) => {
-    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+    const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 2);
     camera.position.z = 1;
-    const scene = new T.Scene();
-    const size = new T.Vector2(), center = new T.Vector2(), velocity = new T.Vector2();
-    const geometry = new T.PlaneGeometry(2, 2);
+    const scene = new Scene();
+    const size = new Vector2(), center = new Vector2(), velocity = new Vector2();
+    const geometry = new PlaneGeometry(2, 2);
     const uniforms = {
       portrait: { value: null },
       size: { value: size },
@@ -233,7 +247,7 @@ export function mountPortraitLens(card) {
       radius: { value: 1 },
       focus: { value: 0 },
     };
-    const material = new T.ShaderMaterial({
+    const material = new ShaderMaterial({
       uniforms,
       vertexShader: `
         varying vec2 vUv;
@@ -243,20 +257,24 @@ export function mountPortraitLens(card) {
         }`,
       fragmentShader: portraitFragment,
     });
-    scene.add(new T.Mesh(geometry, material));
+    scene.add(new Mesh(geometry, material));
 
-    // Reuse the decoded DOM image, including the browser's base path and srcset
-    // selection. Local file URLs can be opaque origins, so leave their img intact.
+    // srcset adjusts naturalWidth for display density. WebGL needs the
+    // encoded pixel dimensions, so reuse the cached URL without a sizes hint.
+    const pixels = new Image();
     function load() {
       const src = image.currentSrc || image.src;
       if (!image.naturalWidth || new URL(src).origin !== location.origin || location.protocol === "file:") return;
-      const texture = new T.Texture(image);
-      texture.colorSpace = T.SRGBColorSpace;
+      if (pixels.src !== src) pixels.src = src;
+    }
+    pixels.addEventListener("load", () => {
+      const texture = new Texture(pixels);
+      texture.colorSpace = SRGBColorSpace;
       texture.needsUpdate = true;
       uniforms.portrait.value?.dispose();
       uniforms.portrait.value = texture;
       invalidate();
-    }
+    }, options);
     image.addEventListener("load", load, options);
     if (image.complete) load();
 
@@ -325,7 +343,7 @@ export function mountPortraitLens(card) {
         last = now;
         const goal = active ? 1 : 0;
         const focus = uniforms.focus;
-        focus.value = reduced.matches ? goal : T.MathUtils.damp(focus.value, goal, 18, dt / 1000);
+        focus.value = reduced.matches ? goal : MathUtils.damp(focus.value, goal, 18, dt / 1000);
         if (Math.abs(focus.value - goal) < .001) focus.value = goal;
         velocity.multiplyScalar(Math.exp(-dt / 95));
         if (velocity.lengthSq() < .0001) velocity.set(0, 0);

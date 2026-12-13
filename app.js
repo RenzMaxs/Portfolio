@@ -3,6 +3,9 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const volumeMenu = $(".volume-menu");
 document.addEventListener("pointerdown", (event) => {
   if (!volumeMenu.contains(event.target)) volumeMenu.open = false;
+}, { passive: true });
+document.addEventListener("focusin", event => {
+  if (!volumeMenu.contains(event.target)) volumeMenu.open = false;
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && volumeMenu.open) {
@@ -12,37 +15,21 @@ document.addEventListener("keydown", (event) => {
 });
 
 requestAnimationFrame(() => {
-  const clock = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Manila",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
   function tick() {
-    $("#clock").textContent = clock.format(new Date());
+    const manila = new Date(Date.now() + 8 * 3600000);
+    $("#clock").textContent = manila.toISOString().slice(11, 16);
   }
   tick();
   setInterval(tick, 30000);
 });
 
-const reveal = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries)
-      if (entry.isIntersecting) {
-        entry.target.classList.add("reveal");
-        reveal.unobserve(entry.target);
-      }
-  },
-  { threshold: 0.15 },
-);
-document.querySelectorAll(".about-body").forEach((el) => reveal.observe(el));
-
 // Project tilted circular orbits into the portrait plane. Depth controls the
 // foreshortening so that the wireframe reads as a volume behind the cutout.
 const canvas = $("#orbit");
-const ctx = canvas.getContext("2d");
+const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
+const ctx = !compact.matches && canvas.getContext("2d");
 if (ctx) {
-  const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
+  canvas.dataset.live = "";
   let visible = false,
     frame = 0,
     last = 0,
@@ -102,39 +89,3 @@ if (ctx) {
   document.addEventListener("visibilitychange", refresh);
   reduced.addEventListener("change", refresh);
 }
-
-document.getElementById("music").volume = 0.38;
-
-const roleText = $(".role-value");
-const roles = [roleText.textContent, "BSIT Student", "Gamer", "Gym Rat"];
-let roleIndex = 0;
-let roleVisible = false;
-let roleTimer;
-function scheduleRole() {
-  clearInterval(roleTimer);
-  if (reduced.matches) {
-    roleText.getAnimations().forEach((animation) => animation.cancel());
-    roleText.textContent = roles.join(" · ");
-    return;
-  }
-  roleText.textContent = roles[roleIndex];
-  if (!roleVisible || document.hidden) return;
-  roleTimer = setInterval(() => {
-    roleIndex = (roleIndex + 1) % roles.length;
-    roleText.textContent = roles[roleIndex];
-    roleText.animate(
-      [
-        { opacity: 0.6, transform: "translateY(.18em)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 230, easing: "ease-out" },
-    );
-  }, 4000);
-}
-new IntersectionObserver(([entry]) => {
-  roleVisible = entry.isIntersecting;
-  scheduleRole();
-}).observe(roleText.parentElement);
-reduced.addEventListener("change", scheduleRole);
-document.addEventListener("visibilitychange", scheduleRole);
-scheduleRole();

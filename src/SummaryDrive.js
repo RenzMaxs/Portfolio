@@ -1,4 +1,4 @@
-import { gsap } from "gsap";
+import { gsap } from "./gsap";
 import { jumpTo, restoreWorkScroll } from "./motion";
 
 export const routeLength = 260;
@@ -9,7 +9,7 @@ const clamp = gsap.utils.clamp(0, 1);
 // Keep its position in metres while the grid takes its place in the document.
 export function mountDrive(root, stops, setStop) {
   const events = new AbortController();
-  const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal });
+  const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: events.signal, passive: type !== "keydown" });
   const header = document.querySelector(".topbar");
   const workLink = document.querySelector('.hud a[href="#projects"]');
   const stage = root.querySelector(".work-stage");
@@ -28,8 +28,8 @@ export function mountDrive(root, stops, setStop) {
     root.style.setProperty("--drive-top", top + "px");
     start = scrollY + root.getBoundingClientRect().top - top;
     length = root.offsetHeight - stage.offsetHeight;
-    if (!active) return;
-    if (visible && !highway) highway = window.createHighway?.(road);
+    if (!active || !visible || !view.clientWidth || !view.clientHeight) return;
+    if (!highway) highway = window.createHighway?.(road);
     highway?.resize(view.clientWidth, view.clientHeight);
     queue();
   }
@@ -158,6 +158,7 @@ export function mountDrive(root, stops, setStop) {
   });
   listen(window, "scroll", queue);
   listen(window, "portfolio:optics", measure);
+  listen(road, "webglcontextrestored", () => queueMicrotask(measure));
   listen(window, "wheel", stopReplay);
   listen(window, "touchmove", stopReplay);
   listen(document, "portfolio:navigate", stopReplay);
