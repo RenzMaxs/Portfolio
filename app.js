@@ -1,16 +1,47 @@
 const $ = (selector) => document.querySelector(selector);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const volumeMenu = $(".volume-menu");
+const dropdown = $("#volume-control");
+const summary = volumeMenu.querySelector("summary");
+const closeMs = parseFloat(getComputedStyle(document.documentElement)
+  .getPropertyValue("--dropdown-close-dur")) || 150;
+let closing;
+function closeDeck() {
+  if (!volumeMenu.open || closing) return;
+  dropdown.classList.remove("is-open");
+  dropdown.classList.add("is-closing");
+  dropdown.inert = true;
+  function finish() {
+    volumeMenu.open = false;
+    dropdown.classList.remove("is-closing");
+    closing = null;
+  }
+  if (reduced.matches) finish();
+  else closing = setTimeout(finish, closeMs);
+}
+summary.addEventListener("click", event => {
+  event.preventDefault();
+  if (volumeMenu.open && !closing) return closeDeck();
+  clearTimeout(closing);
+  closing = null;
+  volumeMenu.open = true;
+  dropdown.inert = false;
+  dropdown.classList.remove("is-closing");
+  dropdown.classList.add("is-open");
+});
+volumeMenu.addEventListener("toggle", () => {
+  summary.setAttribute("aria-label", (volumeMenu.open ? "Collapse" : "Expand") + " music player and playlist");
+});
 document.addEventListener("pointerdown", (event) => {
-  if (!volumeMenu.contains(event.target)) volumeMenu.open = false;
+  if (!volumeMenu.contains(event.target)) closeDeck();
 }, { passive: true });
 document.addEventListener("focusin", event => {
-  if (!volumeMenu.contains(event.target)) volumeMenu.open = false;
+  if (!volumeMenu.contains(event.target)) closeDeck();
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && volumeMenu.open) {
-    volumeMenu.open = false;
-    volumeMenu.querySelector("summary").focus();
+    closeDeck();
+    summary.focus();
   }
 });
 
@@ -55,7 +86,7 @@ if (ctx) {
         if (step === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
-      ctx.strokeStyle = ringIndex % 3 === 0 ? "#c8b6f680" : "#a492c952";
+      ctx.strokeStyle = ringIndex % 3 === 0 ? "#00d4ff80" : "#0066ff66";
       ctx.lineWidth = Math.max(0.85, w / 670);
       ctx.stroke();
     }
@@ -88,4 +119,46 @@ if (ctx) {
   }).observe(canvas);
   document.addEventListener("visibilitychange", refresh);
   reduced.addEventListener("change", refresh);
+}
+
+// Keep Tab inside the controls instead of passing through browser chrome.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab" || e.defaultPrevented) return;
+  const dialog = e.target.closest(".studio[open], .work-drawer[open]");
+  if (!dialog) return;
+  const controls = dialog.querySelectorAll("button:enabled, a[href]");
+  const last = controls.length - 1;
+  if (document.activeElement === controls[e.shiftKey ? 0 : last]) {
+    e.preventDefault();
+    controls[e.shiftKey ? last : 0].focus();
+  }
+});
+
+// The first dialog tap can arrive while the React bundle is still in flight.
+for (const dialog of document.querySelectorAll("dialog.studio")) {
+  const panel = dialog.querySelector(".studio-panel");
+  let opener, exit;
+  function close() {
+    if (exit || !dialog.open) return;
+    dialog.dispatchEvent(new Event("portfolio:dismiss"));
+    function finish() {
+      dialog.close();
+      exit = null;
+      opener?.focus({ preventScroll: true });
+    }
+    if (reduced.matches) return finish();
+    exit = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: "ease-in" });
+    exit.onfinish = exit.oncancel = finish;
+  }
+  dialog.querySelector(".studio-close").onclick = close;
+  dialog.oncancel = e => { e.preventDefault(); close(); };
+  dialog.onclick = e => { if (e.target === dialog) close(); };
+  document.addEventListener("click", e => {
+    const button = e.target.closest?.('[aria-controls="' + dialog.id + '"]');
+    if (!button || dialog.open) return;
+    opener = button;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.dispatchEvent(new Event("portfolio:studio", { bubbles: true }));
+  });
 }

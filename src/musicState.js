@@ -22,6 +22,7 @@ function readState() {
 // interval before the playlist island loads. Only discrete changes reach React.
 export function startMusic(audio, button) {
   const saved = readState();
+  const fallback = document.querySelector("#volume-control [role=status]");
   const status = document.getElementById("audio-status");
   let index = saved?.index ?? 0;
   let pending = saved?.time ?? 0;
@@ -51,6 +52,7 @@ export function startMusic(audio, button) {
     const ready = state === "ready";
     const label = { playing: "Playing", ready: "Audio ready", paused: "Play music", error: "Retry" }[state];
     const title = playlist[index].title;
+    if (fallback.isConnected) fallback.textContent = title + " · " + playlist[index].credit;
     const action = playing ? "Pause " : state === "error" ? "Retry " : "Play ";
     snapshot = { state, index, playing, playLabel: action + title };
     button.classList.toggle("ready", ready);
@@ -65,11 +67,12 @@ export function startMusic(audio, button) {
     if (unlock || userPaused) return;
     unlock = new AbortController();
     function retry(event) {
-      if (event.target.closest?.("#sound, .transport, .track-list, .player-volume")) return;
+      if (event.target.closest?.("#sound, .volume-menu") || event.repeat ||
+          (event.type === "pointerdown" && event.pointerType !== "mouse")) return;
       play();
     }
     // Some touch browsers only grant activation at the end of a tap.
-    for (const name of ["pointerdown", "keydown", "touchstart", "pointerup", "touchend"])
+    for (const name of ["pointerdown", "keydown", "pointerup", "touchend", "click"])
       window.addEventListener(name, retry, { capture: true, passive: true, signal: unlock.signal });
   }
   function disarm() {
@@ -85,14 +88,14 @@ export function startMusic(audio, button) {
     userPaused = false;
     if (!audio.volume) audio.volume = .38;
     audio.muted = false;
-    audio.preload = "auto";
+    audio.preload = "none";
     if (!audio.src || audio.error) source();
     try {
       await audio.play();
     } catch (error) {
       if (id !== attempt || userPaused || error.name === "AbortError") return;
       if (error.name === "NotAllowedError") {
-        audio.preload = "metadata";
+        audio.preload = pending ? "metadata" : "none";
         update("ready");
         arm();
       } else update("error");
@@ -116,6 +119,7 @@ export function startMusic(audio, button) {
       attempt++;
       index = id;
       pending = 0;
+      audio.preload = autoplay ? "none" : "metadata";
       source();
       update("paused");
     }
@@ -162,11 +166,8 @@ export function startMusic(audio, button) {
   window.addEventListener("pageshow", () => { leaving = false; });
 
   update("paused");
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (audio.src) return;
-    if (!userPaused) play();
-    else { audio.preload = "metadata"; source(); }
-  }));
+  if (!userPaused) play();
+  else { audio.preload = "metadata"; source(); }
 
   return {
     toggle, select,

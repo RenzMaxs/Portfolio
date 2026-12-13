@@ -25,6 +25,11 @@ export default function Yamato() {
       observer.observe(band);
 
       const ease = gsap.parseEase("power2.inOut");
+      // The combined width grows by 72% during the pull. Fit that span
+      // continuously, including between the two end poses.
+      const fit = progress => 1 / (1 + .76 * progress);
+      const zoom = progress => (1 - fit(progress)) / (1 - fit(1));
+      const settle = gsap.parseEase("power3.out");
       const timeline = gsap.timeline({
         scrollTrigger: {
           trigger: band, start: "center 92%", end: "center 50%", scrub: .32,
@@ -36,14 +41,14 @@ export default function Yamato() {
       });
       // Pull apart along the arc, then settle the lacquer below the steel.
       timeline
-        .fromTo(draw, { xPercent: 1, yPercent: 5, clipPath: "inset(0 72% 0 0)" },
-          { xPercent: -1, yPercent: -3, clipPath: "inset(0 0% 0 0)", duration: .72 }, 0)
-        .fromTo(saya, { xPercent: 1, yPercent: 5, rotation: 0 },
-          { xPercent: 69, rotation: -7, duration: .72 }, 0)
+        .fromTo(stage.current, { scale: 1 },
+          { scale: fit(1), ease: t => zoom(ease(t)), duration: .72 }, 0)
+        .fromTo(draw, { xPercent: 0, yPercent: 5, clipPath: "inset(-10% 72% -10% -3%)" },
+          { xPercent: -36, yPercent: -3, clipPath: "inset(-10% -3% -10% -3%)", duration: .72 }, 0)
+        .fromTo(saya, { xPercent: 0, yPercent: 5, rotation: 0 },
+          { xPercent: 36, rotation: -3.5, duration: .72 }, 0)
         .to(saya, { yPercent: -21, ease: t => ease(t) ** 2, duration: .72 }, 0)
-        .to(saya, { xPercent: 98, duration: .15, ease: "power2.in" }, .66)
         .fromTo(sweep, { xPercent: 30 }, { xPercent: 530, ease: "power2.in", duration: .62 }, .05)
-        .to(draw, { yPercent: 0, xPercent: 0, duration: .4, ease: "power3.out" }, .65)
         .to(flash, { opacity: 1, scale: 1, duration: .06 }, .56)
         .call(() => {
           const rect = band.getBoundingClientRect();
@@ -52,8 +57,10 @@ export default function Yamato() {
           armed = false;
         }, [], .62)
         .to(flash, { opacity: 0, scale: .65, duration: .19 }, .62)
-        .set(saya, { yPercent: 34, rotation: 1 }, .81)
-        .to(saya, { xPercent: -8, yPercent: 32, rotation: 0, ease: "power3.out", duration: .52 }, .81);
+        .to(saya, { yPercent: 29, rotation: 0, duration: .22 }, .72)
+        .to(saya, { xPercent: -8, ease: settle, duration: .48 }, .93)
+        .to(draw, { yPercent: 0, xPercent: 0, ease: settle, duration: .48 }, .93)
+        .to(stage.current, { scale: 1, ease: t => 1 - zoom(1 - settle(t)), duration: .48 }, .93);
 
       function reflect(event) {
         if (!visible || event.pointerType === "touch" || timeline.progress() < .99) return;

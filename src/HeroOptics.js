@@ -1,20 +1,15 @@
-import { BufferGeometry } from "three/src/core/BufferGeometry.js";
-import { Color } from "three/src/math/Color.js";
-import { Float32BufferAttribute } from "three/src/core/BufferAttribute.js";
+import { canAccelerate } from "./graphics";
 import { MathUtils } from "three/src/math/MathUtils.js";
 import { Mesh } from "three/src/objects/Mesh.js";
 import { OrthographicCamera } from "three/src/cameras/OrthographicCamera.js";
-import { PerspectiveCamera } from "three/src/cameras/PerspectiveCamera.js";
 import { PlaneGeometry } from "three/src/geometries/PlaneGeometry.js";
-import { Points } from "three/src/objects/Points.js";
 import { SRGBColorSpace } from "three/src/constants.js";
 import { Scene } from "three/src/scenes/Scene.js";
 import { ShaderMaterial } from "three/src/materials/ShaderMaterial.js";
 import { Texture } from "three/src/textures/Texture.js";
 import { Vector2 } from "three/src/math/Vector2.js";
-import { Vector3 } from "three/src/math/Vector3.js";
 import { WebGLRenderer } from "three/src/renderers/WebGLRenderer.js";
-import { canAccelerate } from "./graphics";
+
 
 export const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,7 +36,10 @@ function surface(canvas, create) {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     const dpr = Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 2);
-    renderer.setDrawingBufferSize(w, h, dpr);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      delete canvas.dataset.ready;
+      renderer.setDrawingBufferSize(w, h, dpr);
+    }
     effect.resize(w, h, dpr);
     invalidate();
   }
@@ -49,13 +47,14 @@ function surface(canvas, create) {
     cancelAnimationFrame(frame);
     frame = 0;
     effect?.reset();
+    delete canvas.dataset.ready;
   }
   const size = new ResizeObserver(resize);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) return pause();
     if (!renderer) {
-      const gl = canAccelerate() && canvas.getContext("webgl2", { alpha: true, powerPreference: "low-power" });
+      const gl = canvas.getContext("webgl2", { alpha: true, powerPreference: "low-power" });
       if (!gl) return dispose();
       renderer = new WebGLRenderer({ canvas, context: gl, alpha: true });
       effect = create(renderer, invalidate, options);
@@ -67,7 +66,6 @@ function surface(canvas, create) {
   canvas.addEventListener("webglcontextlost", () => {
     lost = true;
     pause();
-    delete canvas.dataset.ready;
   }, options);
   canvas.addEventListener("webglcontextrestored", () => {
     lost = false;
@@ -89,146 +87,53 @@ function surface(canvas, create) {
     effect?.dispose();
     renderer?.dispose();
     if (!canvas.isConnected) renderer?.forceContextLoss();
-    delete canvas.dataset.ready;
   }
   return dispose;
-}
-
-export function mountDepthField(panel) {
-  const canvas = panel.querySelector(".depth-field");
-  return surface(canvas, (renderer, invalidate, options) => {
-    const camera = new PerspectiveCamera(50, 1, 0.1, 32);
-    const scene = new Scene();
-    const target = new Vector3();
-    const geometry = new BufferGeometry();
-    const positions = [], diameters = [];
-    // Project rows of registration points toward the ridgeline.
-    for (let row = 0; row < (compact.matches ? 20 : 28); row++) {
-      for (let col = -32; col <= 32; col++) {
-        positions.push(col * 0.64, -1.65, -3.3 - row * 0.64);
-        diameters.push(0);
-      }
-    }
-    // Fixed positions keep the same flecks in view after a resize.
-    const random = MathUtils.seededRandom;
-    random(37);
-    for (let i = 0; i < (compact.matches ? 160 : 240); i++) {
-      const depth = 3 + random() * 10;
-      positions.push((random() - .5) * depth * 2.8, (random() - .5) * depth, -depth);
-      diameters.push(i % 7 ? 1.2 + random() * 3 : 10 + random() * 24);
-    }
-    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("diameter", new Float32BufferAttribute(diameters, 1));
-    const uniforms = {
-      crimson: { value: new Color(0xff1e38) },
-      cobalt: { value: new Color(0x0066ff) },
-      dpr: { value: 1 },
-      time: { value: 0 },
-    };
-    const material = new ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-      uniforms,
-      vertexShader: `
-        attribute float diameter;
-        uniform float dpr, time;
-        varying float side, opacity, bokeh;
-        void main() {
-          vec3 p = position;
-          bool grid = diameter == 0.;
-          if (!grid) p.y += .09 * sin(time + p.x * 8.);
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-          vec2 screen = gl_Position.xy / gl_Position.w;
-          side = screen.x;
-          bokeh = step(9., diameter);
-          float size = grid ? 2.3 : diameter;
-          gl_PointSize = dpr * max(1., size * 4.5 / gl_Position.w);
-          float edge = smoothstep(.05, .95, abs(side));
-          opacity = grid ? .62 * smoothstep(.15, .8, -screen.y) :
-            mix(.55, .18, bokeh) * (.28 + edge);
-        }`,
-      fragmentShader: `
-        uniform vec3 crimson, cobalt;
-        varying float side, opacity, bokeh;
-        void main() {
-          vec2 p = gl_PointCoord * 2. - 1.;
-          float r = length(p);
-          float mask = 1. - smoothstep(.48, 1., r);
-          float rim = smoothstep(.45, .82, r) * (1. - smoothstep(.82, 1., r));
-          float facing = .5 + .5 * p.x * sign(side);
-          vec3 light = side < 0. ? crimson : cobalt;
-          vec3 color = mix(light, vec3(1.), .16 * (1. - bokeh));
-          gl_FragColor = vec4(color, opacity * mix(mask, .36 * mask + rim * facing, bokeh));
-          #include <colorspace_fragment>
-        }`,
-    });
-    scene.add(new Points(geometry, material));
-    panel.addEventListener("pointermove", event => {
-      if (reduced.matches || event.pointerType === "touch") return;
-      const rect = panel.getBoundingClientRect();
-      target.x = (event.clientX - rect.left) / rect.width * .52 - .26;
-      target.y = .14 - (event.clientY - rect.top) / rect.height * .28;
-      invalidate();
-    }, options);
-    panel.addEventListener("pointerleave", () => {
-      target.set(0, 0, 0);
-      invalidate();
-    }, options);
-    let last = 0;
-    return {
-      resize(w, h, dpr) {
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        uniforms.dpr.value = dpr;
-      },
-      draw(now) {
-        const moving = camera.position.distanceToSquared(target) > 1e-7;
-        const drift = !reduced.matches;
-        if (drift && !moving && now - last < 33) return true;
-        camera.position.lerp(target, 0.06);
-        if (drift) uniforms.time.value = now * .00024;
-        renderer.render(scene, camera);
-        last = now;
-        return moving || drift;
-      },
-      reset() {
-        target.set(0, 0, 0);
-        camera.position.copy(target);
-        last = 0;
-      },
-      dispose() {
-        geometry.dispose();
-        material.dispose();
-      },
-    };
-  });
 }
 
 const portraitFragment = `
   uniform sampler2D portrait;
   uniform vec2 size, center, velocity;
-  uniform float focus, radius;
+  uniform float focus, radius, opening;
   varying vec2 vUv;
 
-  // Keep distances in CSS pixels so the aperture stays circular at every DPR.
   void main() {
-    vec2 delta = vUv * size - center;
+    // The resting focus is on the eyes. Hover moves the optical axis.
+    vec2 axis = mix(size * vec2(.5,.62), center, focus);
+    vec2 delta = vUv * size - axis;
     float r = length(delta) / radius;
-    float aperture = focus * (1. - smoothstep(.25, 1., r));
-    float barrel = .71 + .08 * r * r;
-    vec2 sampleUv = vUv + delta * (barrel - 1.) * aperture / size;
-    vec2 prism = velocity * (.32 + .68 * aperture) / size;
-    vec4 base = texture2D(portrait, sampleUv);
-    vec4 red = texture2D(portrait, sampleUv + prism);
-    vec4 blue = texture2D(portrait, sampleUv - prism);
-    gl_FragColor = vec4(red.r, base.g, blue.b, base.a);
+    float lens = 1. - smoothstep(.25, 1., r);
+    float power = (.035 + focus * .22) * (.44 + opening);
+    vec2 uv = vUv - delta * power * lens / size;
+    float edge = smoothstep(.55, 2.15, r);
+    vec2 prism = (velocity * (.32 + .68 * lens) + delta * .014 * edge) *
+                 (.16 + opening) / size;
+    vec4 base = texture2D(portrait, uv);
+    vec3 rgb = vec3(texture2D(portrait, uv + prism).r, base.g,
+                    texture2D(portrait, uv - prism).b);
+    // Six blades, two rings. Weight by alpha to avoid dark cutout halos.
+    float blur = edge * opening;
+    if (blur > .035) {
+      vec4 sum = vec4(rgb * base.a, base.a);
+      vec2 dir = vec2(1.,0.);
+      for (int i = 0; i < 6; ++i) {
+        vec2 offset = dir * (blur * 4.2) / size;
+        vec4 a = texture2D(portrait, uv + offset);
+        vec4 b = texture2D(portrait, uv + offset * .48);
+        sum += vec4(a.rgb * a.a + b.rgb * b.a, a.a + b.a);
+        dir = mat2(.5,.8660254,-.8660254,.5) * dir;
+      }
+      rgb = mix(rgb, sum.rgb / max(.001, sum.a), .78 * blur);
+      base.a = mix(base.a, sum.a / 13., blur);
+    }
+    gl_FragColor = vec4(rgb * (1. - blur * .34), base.a);
     #include <colorspace_fragment>
     gl_FragColor.rgb *= gl_FragColor.a;
   }
 `;
 
 export function mountPortraitLens(card) {
+  if (!canAccelerate()) return;
   const photo = card.querySelector(".pass-photo");
   const canvas = photo.querySelector("canvas");
   const image = photo.querySelector("img");
@@ -239,7 +144,10 @@ export function mountPortraitLens(card) {
     const scene = new Scene();
     const size = new Vector2(), center = new Vector2(), velocity = new Vector2();
     const geometry = new PlaneGeometry(2, 2);
+    const aperture = () => 1.4 / Number(card.dataset.stop || 2.8);
+    card.addEventListener("aperturechange", invalidate, options);
     const uniforms = {
+      opening: { value: aperture() },
       portrait: { value: null },
       size: { value: size },
       center: { value: center },
@@ -341,6 +249,10 @@ export function mountPortraitLens(card) {
         if (!uniforms.portrait.value) return false;
         const dt = clamp(now - (last || now - 16), 1, 100);
         last = now;
+        const target = aperture();
+        const opening = uniforms.opening;
+        opening.value = reduced.matches ? target : MathUtils.damp(opening.value, target, 23, dt / 1000);
+        if (Math.abs(target - opening.value) < .001) opening.value = target;
         const goal = active ? 1 : 0;
         const focus = uniforms.focus;
         focus.value = reduced.matches ? goal : MathUtils.damp(focus.value, goal, 18, dt / 1000);
@@ -349,7 +261,7 @@ export function mountPortraitLens(card) {
         if (velocity.lengthSq() < .0001) velocity.set(0, 0);
         renderer.render(scene, camera);
         if (!canvas.hasAttribute("data-ready")) canvas.dataset.ready = "";
-        return focus.value !== goal || velocity.lengthSq() > 0;
+        return opening.value !== target || focus.value !== goal || velocity.lengthSq() > 0;
       },
       reset,
       dispose() {

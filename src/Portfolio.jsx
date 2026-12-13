@@ -51,5 +51,5 @@ mount("volume-control", <PortfolioPlayer />);
 const flipped = document.querySelector("#lanyard .pass").getAttribute("aria-pressed") === "true";
 mount("lanyard", <PortraitLanyard initialFlip={flipped} />);
 
-// Startup has already waited for intent on compact screens.
+// Startup defers compact screens until interaction or idle time after load.
 require("./Sections");

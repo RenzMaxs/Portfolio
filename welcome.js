@@ -51,7 +51,11 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const skip = new AbortController();
+  // A throttled compositor can stall the reveal after the last greeting.
+  // Release the viewfinder even when animation frames stop arriving.
+  const deadline = setTimeout(finish, 2600);
   function finish() {
+    clearTimeout(deadline);
     skip.abort();
     cancelAnimationFrame(frame);
     if (dialog.open) dialog.close();

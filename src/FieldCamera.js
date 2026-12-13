@@ -1,5 +1,6 @@
 import { createHighway } from "./Highway";
-import { compact, mountDepthField, mountPortraitLens } from "./HeroOptics";
+import { mountWorld } from "./world/World";
+import { compact, mountPortraitLens } from "./HeroOptics";
 import { canAccelerate } from "./graphics";
 // A small rangefinder assembled along its optical axis. The same model supplies
 // the scroll sequence used on browsers without a WebGL context.
@@ -413,7 +414,7 @@ function createScene(gl, stage, options, state) {
       part.position.z = z + travel * separation;
     }
     renderer.render(scene, camera);
-    stage.dataset.ready = "true";
+    if (!stage.dataset.ready) stage.dataset.ready = "true";
     if (
       Math.abs(yaw - tx) + Math.abs(pitch - ty) + Math.abs(progress - open) >
       0.001
@@ -424,7 +425,11 @@ function createScene(gl, stage, options, state) {
     const w = stage.clientWidth,
       h = stage.clientHeight;
     if (!w || !h || contextLost || !visible) return;
-    renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 1.6));
+    const dpr = Math.min(window.devicePixelRatio || 1, compact.matches ? 1.5 : 1.6);
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      delete stage.dataset.ready;
+      renderer.setDrawingBufferSize(w, h, dpr);
+    }
     camera.aspect = w / h;
     camera.position.z = Math.max(8.1, 10.15 / camera.aspect);
     camera.updateProjectionMatrix();
@@ -459,6 +464,7 @@ function createScene(gl, stage, options, state) {
   size.observe(stage);
   const visibility = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if (!visible) delete stage.dataset.ready;
     if (visible) {
       resize();
       schedule();
@@ -517,10 +523,7 @@ window.mountCamera = (stage, options) => {
   };
 };
 
+window.mountWorld = mountWorld;
 window.mountPortraitLens = mountPortraitLens;
 window.createHighway = createHighway;
 window.dispatchEvent(new Event("portfolio:optics"));
-const disposeDepth = mountDepthField(home.querySelector(".field-panel"));
-window.addEventListener("pagehide", event => {
-  if (!event.persisted) disposeDepth();
-});

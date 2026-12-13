@@ -1,12 +1,8 @@
 {
-  "sample": true,
-  "split": ["Push", "Pull", "Legs"],
-  "mindset": "Good form before heavier weight.",
-  "weeklySessions": 3,
-  "weeklyGoal": 4,
-  "records": [
-    { "lift": "Lat Pulldown", "kg": 60 },
-    { "lift": "Dumbbell press", "kg": 30 },
-    { "lift": "Deadlift", "kg": 100 }
-  ]
+  "split": [
+    { "day": "Push", "focus": "Chest, shoulders and triceps", "exercise": "Dumbbell press" },
+    { "day": "Pull", "focus": "Back and biceps", "exercise": "Lat pulldown" },
+    { "day": "Legs", "focus": "Glutes and hamstrings", "exercise": "Deadlift" }
+  ],
+  "mindset": "Good form before heavier weight."
 }

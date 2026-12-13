@@ -31,3 +31,17 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 .pad button[data-down]{background:var(--mint);color:var(--bg)}
 kbd{font:.75em monospace;opacity:.8}.tip{font-size:.85rem;color:#d0bdcd;margin:12px 0 0}
 @media(max-width:620px){main{width:94%}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}.pad button{padding:5px 1px;font-size:.82rem}.pad kbd{display:block}.hud{gap:7px;padding:8px}.hud strong{font-size:1.8rem}.match-bar{font-size:.9rem}.tip{font-size:.8rem}}
+
+/* A sandboxed preview has an opaque origin, so use system fonts here. */
+.embedded :is(body,h1,.hud b,.hud strong) { font-family: system-ui, sans-serif; }
+.embedded header a, .embedded .tip { display: none; }
+/* Reserve room below the 384 × 188 canvas for both rows of controls. */
+.embedded main { padding: 8px 0; max-width: max(300px, 200dvh - 450px); }
+.embedded header { float: right; }
+.embedded h1 { font-size: clamp(18px,5vw,30px); margin: 4px 0 12px; }
+.embedded .cabinet { clear: both; }
+.embedded .hud :is(b,strong) { font-size: 1rem; }
+.embedded .controls { margin-top: 6px; }
+.embedded .pad button { padding-inline: 2px; }
+.embedded .match-bar { min-height: 54px; }
+.embedded #sound { padding: 4px 8px; font-size: 12px; }

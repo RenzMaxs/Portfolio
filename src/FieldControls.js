@@ -57,7 +57,7 @@ function syncLens() {
   if (target > 0.45) caption = "Six-blade aperture";
   if (target > 0.77) caption = "Bayonet mount and contacts";
   if (open) caption = "Mount, aperture and front glass";
-  if (pass) caption = "Drag to swing · Tap to flip";
+  if (pass) caption = "Drag to tilt · Swipe or tap to flip";
   if (hint.textContent !== caption) hint.textContent = caption;
   camera?.update(target, easeLens);
 }
@@ -108,9 +108,20 @@ window.addEventListener(
 motion.addEventListener("change", measure, options);
 passButton.addEventListener("click", () => {
   const pass = portrait.hidden;
+  // Remove only the distance consumed inside the sticky camera. Without
+  // this adjustment the returning portrait jumps behind the header.
+  if (pass && scrollProgress > 0) {
+    const distance = scrollProgress * (home.offsetHeight - panel.offsetHeight);
+    window.scrollTo({ top: scrollY - distance, behavior: "instant" });
+    window.dispatchEvent(new Event("portfolio:unpin"));
+  }
   passButton.setAttribute("aria-pressed", String(pass));
   portrait.hidden = !pass;
   stage.hidden = pass;
+  if (pass) {
+    manual = null;
+    scrollProgress = 0;
+  }
   passButton.lastElementChild.textContent = pass
     ? "View camera"
     : "Portrait pass";

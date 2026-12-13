@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { strike } from "./SoundEngine";
 
 const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
 
@@ -7,7 +8,25 @@ export default function PortraitLanyard({ initialFlip }) {
   const badge = useRef(null);
   const ribbon = useRef(null);
   const dragged = useRef(false);
-  const [flipped, setFlipped] = useState(initialFlip);
+  const [turns, setTurns] = useState(Number(initialFlip));
+  const flipped = turns % 2 !== 0;
+
+  const [stop, setStop] = useState("2.8");
+  useLayoutEffect(() => {
+    const card = badge.current;
+    card.dataset.stop = stop;
+    card.dispatchEvent(new Event("aperturechange"));
+  }, [stop]);
+
+  function expose(value) {
+    setStop(value);
+    setTurns(n => n - n % 2);
+    strike("shutter");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const shutter = badge.current.querySelector(".shutter");
+    shutter.getAnimations().forEach(animation => animation.cancel());
+    shutter.animate([{ opacity: 0 }, { opacity: .62, offset: .25 }, { opacity: 0 }], 175);
+  }
 
   useEffect(() => {
     let dispose;
@@ -58,7 +77,8 @@ export default function PortraitLanyard({ initialFlip }) {
         "--roll",
         -3 - (x / width) * 40 - clamp(vx * 0.009, 6) + "deg",
       );
-      card.style.setProperty("--yaw", (x / width) * 30 + "deg");
+      card.style.setProperty("--yaw", (x / width) * 80 + "deg");
+      card.style.setProperty("--pitch", (-y / height) * 150 + "deg");
     }
     function stop() {
       cancelAnimationFrame(frame);
@@ -94,6 +114,7 @@ export default function PortraitLanyard({ initialFlip }) {
     }
     function grab(event) {
       if (pointer || !event.isPrimary || event.button !== 0) return;
+      if (preference.matches) return;
       stop();
       dragged.current = false;
       pointer = {
@@ -122,12 +143,20 @@ export default function PortraitLanyard({ initialFlip }) {
       x = nextX;
       y = nextY;
       pointer.time = event.timeStamp;
+      pointer.turn = clamp(dx / width * 285, 105);
+      card.style.setProperty("--turn", pointer.turn + "deg");
       paint();
     }
     function release(event) {
       if (pointer?.id !== event.pointerId) return;
       if (event.timeStamp - pointer.time > 75 || event.type !== "pointerup")
         vx = vy = 0;
+      if (event.type === "pointerup" && dragged.current &&
+          Math.abs((pointer.turn || 0) + vx / width * 32) > 68) {
+        const direction = Math.sign(pointer.turn);
+        setTurns(n => n + direction);
+      }
+      card.style.removeProperty("--turn");
       pointer = null;
       if (card.hasPointerCapture(event.pointerId))
         card.releasePointerCapture(event.pointerId);
@@ -138,7 +167,7 @@ export default function PortraitLanyard({ initialFlip }) {
       if (!["ArrowLeft", "ArrowRight", "Escape"].includes(event.key)) return;
       event.preventDefault();
       if (event.key === "Escape") {
-        setFlipped(false);
+        setTurns(n => n - n % 2);
         rest();
         return;
       }
@@ -147,6 +176,7 @@ export default function PortraitLanyard({ initialFlip }) {
     }
     function reset() {
       if (pointer) {
+        card.style.removeProperty("--turn");
         const id = pointer.id;
         pointer = null;
         if (card.hasPointerCapture(id)) card.releasePointerCapture(id);
@@ -225,12 +255,12 @@ export default function PortraitLanyard({ initialFlip }) {
         aria-pressed={flipped}
         aria-describedby="lanyard-help"
         onClick={(event) => {
-          if (!dragged.current || event.detail === 0) setFlipped((v) => !v);
+          if (!dragged.current || event.detail === 0) setTurns(n => n + 1);
           dragged.current = false;
         }}
       >
         <span className="metal-clip" aria-hidden="true" />
-        <span className="pass-flipper">
+        <span className="pass-flipper" style={{ "--flip": turns * 180 + "deg" }}>
           <span className="pass-side pass-front" aria-hidden={flipped}>
             <span className="pass-print">
               <img src="assets/mark.svg" alt="" />
@@ -254,10 +284,11 @@ export default function PortraitLanyard({ initialFlip }) {
                 <path d="M-50 0h8M50 0h-8M0-50v8M0 50v-8M-3 0h6M0-3v6" />
               </svg>
               <span className="lens-info" aria-hidden="true">
-                <span>f/1.8 · ISO 100</span>
+                <span>f/{stop} · ISO 100</span>
                 <span className="lens-position" />
               </span>
             </span>
+            <span className="shutter" aria-hidden="true" />
             <span className="pass-name">Rensford Dave Macas</span>
             <span className="pass-footer">
               Software Engineer <i className="barcode" />
@@ -272,6 +303,17 @@ export default function PortraitLanyard({ initialFlip }) {
           </span>
         </span>
       </button>
+      <div className="aperture" role="group" aria-label="Lens aperture">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/>
+          {[0,60,120,180,240,300].map(angle =>
+            <path key={angle} d="M7 3.34 13.25 14.17" transform={`rotate(${angle} 12 12)`}/>)}
+
+        </svg>
+        {["1.4", "2.8", "8"].map(value =>
+          <button type="button" key={value} aria-pressed={stop === value}
+            onClick={() => expose(value)}>f/{value}</button>)}
+      </div>
       <span id="lanyard-help" className="sr-only">
         Hover or focus to magnify the portrait. Drag to swing.
         Use the arrow keys to nudge the badge. Tap or press Enter

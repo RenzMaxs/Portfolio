@@ -16,19 +16,40 @@ export function mountDrive(root, stops, setStop) {
   const view = root.querySelector(".drive-view");
   const road = view.querySelector("canvas");
   const distance = root.querySelector(".drive-distance");
+  const tach = view.querySelector(".tach");
+  const dial = view.querySelector(".drive-dial");
+  const cabin = view.querySelector(".drive-cabin");
+  const steering = view.querySelector(".drive-steer");
+  const route = root.querySelector(".route");
   const speed = root.querySelector(".speed-value");
   let highway, replay, drag, visible = false, queued = false;
   let active = root.dataset.mode === "drive";
   let start = 0, length = 0, metres = 0, stop = -1;
-  let gridOffset, driveGap;
+  let gridOffset, driveGap, pinned = false;
   let steer = 0, target = 0, velocity = 0, lastTime = 0;
+
+  // Publish ownership before queuing the first road frame, including deep links
+  // where the drive can mount before the deferred renderer bundle arrives.
+  function syncDrive() {
+    const html = document.documentElement;
+    const driving = visible && active;
+    if (html.hasAttribute("data-driving") === driving) return;
+    html.toggleAttribute("data-driving", driving);
+    window.dispatchEvent(new Event("portfolio:drive"));
+  }
 
   function measure() {
     const top = header.offsetHeight;
     root.style.setProperty("--drive-top", top + "px");
-    start = scrollY + root.getBoundingClientRect().top - top;
-    length = root.offsetHeight - stage.offsetHeight;
-    if (!active || !visible || !view.clientWidth || !view.clientHeight) return;
+    const nextStart = scrollY + root.getBoundingClientRect().top - top;
+    const nextLength = root.offsetHeight - stage.offsetHeight;
+    // Resize can change both the height above the drive and the distance
+    // between stops. Only reposition a stage that was actually pinned.
+    const moved = Math.abs(nextStart - start) > 1 || nextLength !== length;
+    start = nextStart;
+    length = nextLength;
+    if (pinned && moved) jumpTo(start + metres / routeLength * length);
+    if (document.hidden || !active || !visible || !view.clientWidth || !view.clientHeight) return;
     if (!highway) highway = window.createHighway?.(road);
     highway?.resize(view.clientWidth, view.clientHeight);
     queue();
@@ -50,6 +71,7 @@ export function mountDrive(root, stops, setStop) {
     const time = performance.now();
     const dt = Math.max(8, time - lastTime);
     lastTime = time;
+    pinned = scrollY >= start - 1 && scrollY <= start + length + 1;
     const next = length ? clamp((scrollY - start) / length) * routeLength : metres;
     const delta = Math.abs(next - metres);
     metres = next;
@@ -66,15 +88,18 @@ export function mountDrive(root, stops, setStop) {
       stop = index;
       setStop(index);
     }
-    distance.textContent = Math.round(metres) + " m";
-    speed.textContent = Math.round(velocity);
-    view.style.setProperty("--turn", steer * 28 + "deg");
-    view.style.setProperty("--sway", sway * 1.4 + "%");
-    view.style.setProperty("--needle", -35 + rpm * 240 + "deg");
-    view.style.setProperty("--rpm", rpm.toFixed(3));
-    view.style.setProperty("--flare", clamp((rpm - .65) / .26) * 100 + "%");
-    root.style.setProperty("--steer", steer.toFixed(3));
-    root.style.setProperty("--journey", (metres / routeLength).toFixed(4));
+    const reading = Math.round(metres) + " m";
+    const kphLabel = String(Math.round(velocity));
+    if (distance.textContent !== reading) distance.textContent = reading;
+    if (speed.textContent !== kphLabel) speed.textContent = kphLabel;
+    // Scope inherited properties to the instrument that consumes them.
+    cabin.style.setProperty("--turn", steer * 28 + "deg");
+    cabin.style.setProperty("--sway", sway * 1.4 + "%");
+    dial.style.setProperty("--needle", -35 + rpm * 240 + "deg");
+    tach.style.setProperty("--rpm", rpm.toFixed(3));
+    tach.style.setProperty("--heat", rpm > .8 ? "var(--accent-red)" : "var(--accent-cyan)");
+    steering.style.setProperty("--steer", steer.toFixed(3));
+    route.style.setProperty("--journey", (metres / routeLength).toFixed(4));
     highway?.draw(reduced.matches ? 0 : metres, sway, rpm);
     if (!velocity && target === steer && !delta) idle();
   }
@@ -108,8 +133,11 @@ export function mountDrive(root, stops, setStop) {
     const gap = Math.min(0, scrollY - start);
     if (drive) gridOffset = scrollY - start;
     else driveGap = gap;
+    pinned = false;
     active = drive;
+    syncDrive();
     velocity = 0;
+    if (!drive) idle();
     measure();
     // Collapse the spacer without moving the switcher on screen. Reconstruct
     // the same progress, even if the screen size changed while browsing.
@@ -157,31 +185,39 @@ export function mountDrive(root, stops, setStop) {
     if (button.matches(".drive-replay")) play();
   });
   listen(window, "scroll", queue);
+  listen(window, "resize", measure);
   listen(window, "portfolio:optics", measure);
   listen(road, "webglcontextrestored", () => queueMicrotask(measure));
   listen(window, "wheel", stopReplay);
   listen(window, "touchmove", stopReplay);
   listen(document, "portfolio:navigate", stopReplay);
-  listen(document, "visibilitychange", () => document.hidden ? stopReplay() : queue());
+  listen(document, "portfolio:studio", stopReplay);
+  listen(document, "visibilitychange", () => {
+    if (document.hidden) { stopReplay(); idle(); }
+    else measure();
+  });
   listen(reduced, "change", () => { stopReplay(); measure(); });
   const visibility = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncDrive();
     if (visible) measure();
-    else { stopReplay(); idle(); }
-  });
+    else { pinned = false; stopReplay(); idle(); }
+  }, { threshold: [0, .00001] });
   visibility.observe(road);
   const size = new ResizeObserver(measure);
   for (const node of [header, document.body, view, root]) size.observe(node);
   measure();
-  return {
-    changeMode, stopReplay,
-    destroy() {
-      stopReplay();
-      events.abort();
-      visibility.disconnect();
-      size.disconnect();
-      gsap.ticker.remove(render);
-      highway?.dispose();
-    },
-  };
+  listen(window, "pagehide", event => { if (!event.persisted) destroy(); });
+  function destroy() {
+    if (events.signal.aborted) return;
+    active = false;
+    syncDrive();
+    stopReplay();
+    events.abort();
+    visibility.disconnect();
+    size.disconnect();
+    gsap.ticker.remove(render);
+    highway?.dispose();
+  }
+  return { changeMode, stopReplay, destroy };
 }

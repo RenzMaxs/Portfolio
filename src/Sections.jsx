@@ -1,4 +1,5 @@
 import ProjectShowcase from "./ProjectShowcase";
+import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import markPattern from "../assets/mark.svg";
@@ -9,7 +10,9 @@ import NeonGlyphs from "./react-bits/NeonGlyphs";
 import ProfileCard from "./react-bits/ProfileCard";
 import AnimatedContent from "./react-bits/AnimatedContent";
 import { ScrollFadeEffect } from "./21st/ScrollFadeEffect";
-import InterestMarquee from "./21st/InterestMarquee";
+import startMarquee from "./21st/InterestMarquee";
+import { gsap } from "./gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import "./motion";
 import "./transitions";
 import { watchHeading } from "./slash";
@@ -49,8 +52,16 @@ const glyphColors = {
   dark: ["#479aff", "#0066ff", "#00d4ff"],
 };
 
+const compact = matchMedia("(max-width: 768px), (pointer: coarse)");
+function watchTier(update) {
+  compact.addEventListener("change", update);
+  return () => compact.removeEventListener("change", update);
+}
+
 function GlyphField() {
   const theme = useTheme();
+  const small = useSyncExternalStore(watchTier, () => compact.matches);
+  if (small) return null;
   return (
     <NeonGlyphs
       colors={glyphColors[theme]}
@@ -61,7 +72,7 @@ function GlyphField() {
       density={0.14}
       speed={0.12}
       brightness={0.85}
-      glow={0.35}
+      glow={0}
       dpr={0.65}
       mouseInteraction={false}
       burstOnClick={false}
@@ -76,21 +87,16 @@ function mountSections() {
   sectionsMounted = true;
   belowFold.disconnect();
   mount("toolkit", <Toolkit />);
-  mount("yamato", <Yamato />);
   mount("profile-display", <Profile />);
   mount("contact-actions", <Contact />);
 
-  const interests = Array.from(document.querySelector(".marquee-set").children, item => ({
-    label: item.textContent,
-    dialog: item.getAttribute("aria-controls"),
-  }));
+  startMarquee(document.querySelector(".marquee-track"));
   mount("scroll-fade-edge", <ScrollFadeEffect className="page-edge-mask" />);
-  mount("interest-marquee", <InterestMarquee interests={interests} />);
 }
 const belowFold = new IntersectionObserver(entries => {
   if (entries.some(entry => entry.isIntersecting)) mountSections();
 }, { rootMargin: "180px" });
-for (const section of document.querySelectorAll("#about, #skills, #projects, #contact"))
+for (const section of document.querySelectorAll("#yamato, #about, #skills, #projects, #contact"))
   belowFold.observe(section);
 
 // Keep the document anchors and fallback links usable during startup.
@@ -116,6 +122,21 @@ function loadOptics() {
   const script = document.createElement("script");
   script.src = "assets/field-camera.js";
   script.fetchPriority = "low";
+  function fallback() {
+    document.documentElement.dataset.worldFallback = "";
+    mount("yamato", <Yamato />);
+  }
+  script.onerror = fallback;
+  script.onload = () => {
+    const dispose = window.mountWorld?.(document.getElementById("world"), gsap, ScrollTrigger);
+    if (!dispose) return fallback();
+    function unload(event) {
+      if (event.persisted) return;
+      window.removeEventListener("pagehide", unload);
+      dispose();
+    }
+    window.addEventListener("pagehide", unload);
+  };
   document.head.append(script);
   const glyphs = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;

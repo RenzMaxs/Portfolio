@@ -41,9 +41,91 @@ function Timeline({ audio, track }) {
     return () => events.forEach(name => audio.removeEventListener(name, sync));
   }, [audio, track]);
   return <div className="player-timeline">
-    <input ref={slider} type="range" aria-label="Song position" min="0" step=".1"
+    <input id="song-position" ref={slider} type="range" min="0" step=".1"
       onInput={event => { audio.currentTime = event.currentTarget.valueAsNumber; }} />
-    <div><span ref={elapsed}/><span ref={total}/></div>
+    <div><span ref={elapsed}/><label htmlFor="song-position">Song position</label><span ref={total}/></div>
+  </div>;
+}
+
+// One MediaElementSource for the lifetime of the persistent music element.
+// Attach only after a user gesture has actually unlocked the audio context.
+const graphs = new WeakMap();
+function Spectrum({ audio }) {
+  const meter = useRef(null);
+  useEffect(() => {
+    const el = meter.current;
+    const bars = [...el.children];
+    const menu = el.closest("details");
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    let frame, last = 0;
+    function connect() {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context || motion.matches || (!menu.open && this === menu)) return;
+      try {
+        let graph = graphs.get(audio);
+        if (!graph) {
+          const context = new Context();
+          const analyser = context.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = .78;
+          graph = { context, analyser, bins: new Uint8Array(analyser.frequencyBinCount) };
+          graphs.set(audio, graph);
+        }
+        const { context, analyser } = graph;
+        context.resume().then(() => {
+          if (!graph.source && context.state === "running" && !events.signal.aborted) {
+            graph.source = context.createMediaElementSource(audio);
+            graph.source.connect(analyser);
+            analyser.connect(context.destination);
+          }
+          sync();
+        }).catch(() => { if (!events.signal.aborted) sync(); });
+      } catch { sync(); }
+    }
+    function draw(now) {
+      const { analyser, bins } = graphs.get(audio);
+      if (now - last >= 32) {
+        last = now;
+        analyser.getByteFrequencyData(bins);
+        bars.forEach((bar, i) => {
+          const bin = Math.floor(Math.pow(150, i / bars.length));
+          bar.style.transform = "scaleY(" + (.08 + bins[bin] / 280) + ")";
+        });
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    function sync() {
+      if (events.signal.aborted) return;
+      cancelAnimationFrame(frame);
+      const graph = graphs.get(audio);
+      const run = menu.open && !audio.paused && !motion.matches && !document.hidden;
+      const live = run && graph?.source && graph.context.state === "running";
+      el.dataset.mode = live ? "live" : run ? "fallback" : "idle";
+      if (live) frame = requestAnimationFrame(draw);
+      else bars.forEach(bar => bar.style.removeProperty("transform"));
+    }
+    menu.querySelector("summary").addEventListener("click", connect, options);
+    menu.addEventListener("pointerdown", connect, options);
+    menu.addEventListener("toggle", () => {
+      // Metadata makes seeking available even if autoplay was blocked.
+      if (menu.open && audio.paused && !audio.readyState) audio.preload = "metadata";
+      sync();
+    }, options);
+    motion.addEventListener("change", sync, options);
+    document.addEventListener("visibilitychange", sync, options);
+    for (const event of ["playing", "pause", "emptied", "waiting"])
+      audio.addEventListener(event, sync, options);
+    sync();
+    return () => {
+      events.abort();
+      cancelAnimationFrame(frame);
+    };
+  }, [audio]);
+  return <div ref={meter} className="spectrum" aria-hidden="true">
+    {Array.from({ length: 36 }, (_, i) =>
+      <i key={i} style={{ "--beat": (i * 137 % 440) + "ms" }}/>)}
   </div>;
 }
 
@@ -56,6 +138,7 @@ export default function MusicPlayer({ audio, volumeControl }) {
         <div className="record" data-playing={playing} aria-hidden="true"><i/></div>
         <div><h2>{track.title}</h2><p>{track.credit}</p></div>
       </div>
+      <Spectrum audio={audio}/>
       <Timeline audio={audio} track={track} />
       <div className="transport">
         <button type="button" aria-label="Previous song" onClick={() => select(index - 1, !audio.paused)}><TransportIcon kind="previous"/></button>
@@ -63,6 +146,7 @@ export default function MusicPlayer({ audio, volumeControl }) {
         <button type="button" aria-label="Next song" onClick={() => select(index + 1, !audio.paused)}><TransportIcon kind="next"/></button>
       </div>
       {state === "error" && <p className="player-error">Playback failed. Press play to retry or choose another song.</p>}
+      <div className="player-volume">{volumeControl}</div>
       <ol className="track-list" aria-label="Playlist">
         {playlist.map((song, i) => <li key={song.file}>
           <button type="button" aria-current={i === index ? "true" : undefined}
@@ -72,6 +156,5 @@ export default function MusicPlayer({ audio, volumeControl }) {
           </button>
         </li>)}
       </ol>
-      <div className="player-volume">{volumeControl}</div>
     </section>;
 }

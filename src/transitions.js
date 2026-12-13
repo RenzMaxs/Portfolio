@@ -48,15 +48,28 @@ document.addEventListener("portfolio:aperture", event => {
   }, { once: true });
 }, { once: true });
 
+// Never transform a pin, scroll anchor, fixed HUD or dialog host. Stop
+// filtering as soon as the short focus pull finishes.
+export function depthEntry(trigger, target) {
+  return gsap.fromTo(target, {
+    transformPerspective: 1400, y: 24, z: -54, rotationX: 4, filter: "blur(2px)",
+  }, {
+    y: 0, z: 0, rotationX: 0, filter: "blur(0px)", ease: "power2.out",
+    clearProps: "filter,transform",
+    scrollTrigger: { trigger, start: "top 98%", end: "clamp(top 54%)", scrub: true },
+  });
+}
+
 requestAnimationFrame(() => {
   const motion = gsap.matchMedia();
   motion.add("(prefers-reduced-motion: no-preference)", () => {
     const scrub = (trigger, start, end) => ({ trigger, start, end, scrub: true });
 
     gsap.to(".hero-copy, .field-object", {
-      scale: 0.94,
-      z: -22,
-      transformPerspective: 900,
+      scale: 0.975,
+      rotationX: -3,
+      z: -40,
+      transformPerspective: 1400,
       ease: "none",
       scrollTrigger: scrub("#about", "top bottom", "top 30%"),
     });
@@ -66,25 +79,10 @@ requestAnimationFrame(() => {
       ease: "none",
       scrollTrigger: { ...scrub(".interest-strip", "top bottom", "top top"), invalidateOnRefresh: true },
     });
-    gsap.from("#about > *", {
-      y: 35,
-      ease: "none",
-      scrollTrigger: scrub("#about", "top bottom", "top 55%"),
-    });
-    gsap.from("#about", {
-      "--handoff": 0,
-      ease: "none",
-      scrollTrigger: scrub("#about", "top bottom", "top 60%"),
-    });
+    depthEntry("#about", "#about > *");
+    depthEntry("#skills", "#skills > .shell");
+    depthEntry("#contact", ".contact-inner");
 
-    gsap.timeline({ scrollTrigger: scrub("#skills", "top 96%", "top 36%") })
-      .from("#toolkit", {
-        transformPerspective: 1000,
-        rotationX: 14,
-        opacity: 0,
-        y: 22,
-        ease: "power2.out",
-      });
     gsap.from("#toolkit", {
       "--deck-entry": 0,
       scrollTrigger: scrub("#skills", "top 95%", "top 45%"),
@@ -111,12 +109,9 @@ requestAnimationFrame(() => {
     const ringX = gsap.quickTo(ring, "x", { duration: .21, ease: "power3.out" });
     const ringY = gsap.quickTo(ring, "y", { duration: .21, ease: "power3.out" });
     let target = null;
-    let bounds;
     let visible = false;
 
     function release() {
-      target?.style.removeProperty("--pull-x");
-      target?.style.removeProperty("--pull-y");
       target = null;
       cursor.removeAttribute("data-target");
       label.textContent = "";
@@ -158,15 +153,7 @@ requestAnimationFrame(() => {
           cursor.dataset.target = "";
           label.textContent = target.dataset.reticle ??
             (target.matches("a, [data-photo-gallery]") ? "VIEW" : "PRESS");
-          bounds = target.getBoundingClientRect();
         }
-      }
-      if (target?.matches(".hero-actions a, .social-card")) {
-        const dx = (x - bounds.left - bounds.width / 2) * .24;
-        const dy = (y - bounds.top - bounds.height / 2) * .24;
-        const limit = Math.min(1, 12 / (Math.hypot(dx, dy) || 1));
-        target.style.setProperty("--pull-x", `${dx * limit}px`);
-        target.style.setProperty("--pull-y", `${dy * limit}px`);
       }
     }
 

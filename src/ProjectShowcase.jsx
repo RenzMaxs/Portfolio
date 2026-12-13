@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { slash, watchHeading } from "./slash";
+import { depthEntry } from "./transitions";
 import { gsap } from "./gsap";
 import { Flip } from "gsap/Flip";
-import { jumpTo } from "./motion";
+import { createPortal } from "react-dom";
 import { mountDrive, reduced, routeLength } from "./SummaryDrive";
 import storageSource from "../projects/storage.js" with { type: "text" };
 import calculatorSource from "../projects/calculator/Calculator.js" with { type: "text" };
@@ -65,6 +66,7 @@ const projects = [
     name: card.querySelector("h3").textContent,
     description: card.querySelector("p").textContent,
     href: demo.getAttribute("href"),
+    preview: "projects/" + project.id + "/index.html",
     github: source.getAttribute("href"),
   };
 });
@@ -84,9 +86,9 @@ function Credit() {
     Cockpit model credit <Icon name="up-right"/>
   </a>;
 }
-function Demo({ project }) {
+function Demo({ project, label = "Live Demo" }) {
   return <a className="work-demo" href={project.href} target="_blank" rel="noopener">
-    Live Demo <Icon name="up-right"/>
+    {label} <Icon name="up-right"/>
   </a>;
 }
 function Badges({ project }) {
@@ -109,19 +111,7 @@ function Artwork({ project }) {
   </span>;
 }
 
-function trackPointer(event) {
-  if (event.pointerType === "touch" || reduced.matches) return;
-  const card = event.currentTarget;
-  const bounds = card.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) / bounds.width;
-  const y = (event.clientY - bounds.top) / bounds.height;
-  card.style.setProperty("--mx", x * 100 + "%");
-  card.style.setProperty("--my", y * 100 + "%");
-  card.style.setProperty("--pitch", (.5 - y) * 8 + "deg");
-  card.style.setProperty("--yaw", (x - .5) * 10 + "deg");
-}
-
-function Showroom({ inspect }) {
+const Showroom = memo(function Showroom({ inspect }) {
   const [filter, setFilter] = useState("All projects");
   return <div className="showroom" id="showroom">
     <div className="work-filters" role="group" aria-label="Filter projects">
@@ -131,7 +121,7 @@ function Showroom({ inspect }) {
     <div className="work-grid">
       {projects.map((project, i) => (filter === "All projects" || project.category === filter) &&
         <button key={project.id} className="work-tile" data-reticle="VIEW" aria-haspopup="dialog"
-          onPointerMove={trackPointer} onClick={() => inspect(project)}>
+          onClick={() => inspect(project)}>
           <Artwork project={project}/>
           <span className="tile-number">0{i+1}</span>
           <span className="tile-title">{project.name} <Icon name="up-right"/></span>
@@ -141,57 +131,91 @@ function Showroom({ inspect }) {
     </div>
     <Credit/>
   </div>;
+});
+
+function Device({ project }) {
+  const [live, setLive] = useState(false);
+  return <div className="inspector-device" data-live={live}>
+    <div className="device-bezel">
+      {live ? <iframe title={project.name + " interactive demo"}
+        sandbox="allow-scripts" referrerPolicy="no-referrer" src={project.preview}/>
+        : <Artwork project={project}/>}
+    </div>
+    <button className="launch-app" aria-pressed={live} onClick={() => setLive(!live)}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d={live ? "M6 6h12v12H6z" : "M7 4v16l13-8z"}/></svg>
+      {live ? "Stop preview" : "Launch Live Interactive App"}
+    </button>
+  </div>;
 }
 
 function Drawer({ project, close }) {
   const ref = useRef(null);
+  const exit = useRef(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
-    jumpTo(scrollY);
     dialog.showModal();
     const stopCut = slash(dialog);
+    function onMessage(event) {
+      const preview = dialog.querySelector("iframe");
+      if (preview && event.source === preview.contentWindow &&
+          event.data === "portfolio:close-preview") dismiss();
+    }
+    window.addEventListener("message", onMessage);
     return () => {
+      window.removeEventListener("message", onMessage);
+      exit.current?.cancel();
       stopCut?.();
       dialog.close();
       opener?.focus({ preventScroll: true });
     };
   }, []);
   function dismiss() {
-    const dialog = ref.current;
     if (reduced.matches) return close();
-    if (dialog.dataset.closing) return;
+    if (exit.current) return;
+    const dialog = ref.current;
     dialog.dataset.closing = "true";
-    gsap.to(dialog, { xPercent: 100, duration: .25, ease: "power3.in", onComplete: close });
+    exit.current = dialog.animate({ opacity: [1, 0] }, { duration: 150, fill: "forwards" });
+    exit.current.onfinish = close;
   }
   const summary = project.id === "overview";
-  return <dialog className="work-drawer" ref={ref} aria-labelledby="case-title" data-lenis-prevent=""
+  return <dialog className={"work-drawer" + (summary ? "" : " inspector")} ref={ref}
+    aria-labelledby="case-title" data-lenis-prevent=""
     onCancel={event => { event.preventDefault(); dismiss(); }}
-    onClick={event => { if (event.target === ref.current && event.clientX < ref.current.getBoundingClientRect().left) dismiss(); }}>
+    onClick={event => {
+      if (event.target !== ref.current) return;
+      const box = ref.current.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) dismiss();
+    }}>
     <div className="drawer-top">
-      <span>{summary ? "Selected work" : "Case study"} / 0{projects.indexOf(project) + 1}</span>
+      <span>{summary ? "Selected work" : "App inspector"} / 0{projects.indexOf(project) + 1}</span>
       <button aria-label="Close project details" onClick={dismiss}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
       </button>
     </div>
-    <Artwork project={project}/>
-    <h2 id="case-title">{project.name}</h2>
-    <p>{project.description}</p>
-    <Badges project={project}/>
-    <div className="drawer-actions">
-      {!summary && <Demo project={project}/>}
-      <a href={project.github} target="_blank" rel="noopener">GitHub <Icon name="up-right"/></a>
+    <div className="inspector-stage">
+      {summary ? <Artwork project={project}/> : <Device project={project}/>}
+      <div className="project-notes">
+        <h2 id="case-title">{project.name}</h2>
+        <p>{project.description}</p>
+        <Badges project={project}/>
+        <div className="drawer-actions">
+          {!summary && <Demo project={project} label="Open Full Demo"/>}
+          <a href={project.github} target="_blank" rel="noopener">GitHub <Icon name="up-right"/></a>
+        </div>
+        <h3>{summary ? "My projects" : "Highlights"}</h3>
+        {project.highlights.map(item => <p key={item}>{item}</p>)}
+        {project.source && <a className="work-download" download={project.file}
+          href={"data:text/javascript;charset=utf-8," + encodeURIComponent(storageSource + "\n" + project.source)}>
+          Download {project.file}
+        </a>}
+        {summary && <><h3>Live demos</h3>{projects.slice(0, 4).map(item =>
+          <a className="summary-demo" key={item.id} href={item.href} target="_blank" rel="noopener">
+            {item.name} <Icon name="up-right"/>
+          </a>)}<Credit/></>}
+      </div>
     </div>
-    <h3>{summary ? "My projects" : "Highlights"}</h3>
-    {project.highlights.map(item => <p key={item}>{item}</p>)}
-    {project.source && <a className="work-download" download={project.file}
-      href={"data:text/javascript;charset=utf-8," + encodeURIComponent(storageSource + "\n" + project.source)}>
-      Download {project.file}
-    </a>}
-    {summary && <><h3>Live demos</h3>{projects.slice(0, 4).map(item =>
-      <a className="summary-demo" key={item.id} href={item.href} target="_blank" rel="noopener">
-        {item.name} <Icon name="up-right"/>
-      </a>)}<Credit/></>}
   </dialog>;
 }
 
@@ -263,7 +287,11 @@ export default function ProjectShowcase() {
   useLayoutEffect(() => {
     const instance = mountDrive(root.current, stops, setIndex);
     controller.current = instance;
-    return instance.destroy;
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      depthEntry(root.current, root.current.querySelector(".work-layers"));
+    });
+    return () => { media.revert(); instance.destroy(); };
   }, []);
   useLayoutEffect(() => {
     const indicator = marker.current;
@@ -273,13 +301,17 @@ export default function ProjectShowcase() {
     // which include the distance travelled by the sticky stage.
     const before = !initial && !reduced.matches && Flip.getState(indicator);
     indicator.dataset.active = drive ? "drive" : "grid";
-    if (before) Flip.from(before, { duration: .38, ease: "power3.out", scale: true });
+    if (!before) return;
+    const context = gsap.context(() => {
+      Flip.from(before, { duration: .38, ease: "power3.out", scale: true });
+    }, root);
+    return () => context.revert();
   }, [drive]);
 
-  function inspect(item) {
+  const inspect = useCallback(item => {
     controller.current.stopReplay();
     setProject(item);
-  }
+  }, []);
   return <div ref={root} className="work-experience" data-mode={drive ? "drive" : "grid"}>
     <div className="work-stage">
       <div className="work-head">
@@ -304,6 +336,6 @@ export default function ProjectShowcase() {
         <div className="work-layer" inert={drive}><Showroom inspect={inspect}/></div>
       </div>
     </div>
-    {project && <Drawer project={project} close={() => setProject(null)}/>}
+    {project && createPortal(<Drawer project={project} close={() => setProject(null)}/>, document.body)}
   </div>;
 }

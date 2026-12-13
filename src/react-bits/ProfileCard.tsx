@@ -139,7 +139,7 @@ const ProfileCard = ({
     const root = rootRef.current;
     if (!root) return;
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const size = { width: root.offsetWidth, height: root.offsetHeight };
     const x = { p: 0, v: 0, target: 0 };
     const y = { p: 0, v: 0, target: 0 };
@@ -151,7 +151,7 @@ const ProfileCard = ({
 
     const write = () => {
       const { enableTilt: tiltOn, tiltStrength: strength, parallax: depth } = settingsRef.current;
-      const angle = tiltOn && !reduced ? strength : 0;
+      const angle = tiltOn && !preference.matches ? strength : 0;
       const tilt = Math.min(1, Math.hypot(x.p, y.p));
       const style = root.style;
       style.setProperty('--pc-light-x', `${((x.p + 1) * 0.5 * size.width).toFixed(1)}px`);
@@ -162,8 +162,8 @@ const ProfileCard = ({
       style.setProperty('--pc-band-y', `${(50 + y.p * 15).toFixed(2)}%`);
       style.setProperty('--pc-rotate-x', `${(y.p * angle).toFixed(3)}deg`);
       style.setProperty('--pc-rotate-y', `${(-x.p * angle).toFixed(3)}deg`);
-      style.setProperty('--pc-shift-x', `${(x.p * (reduced ? 0 : depth)).toFixed(2)}px`);
-      style.setProperty('--pc-shift-y', `${(y.p * (reduced ? 0 : depth)).toFixed(2)}px`);
+      style.setProperty('--pc-shift-x', `${(x.p * (preference.matches ? 0 : depth)).toFixed(2)}px`);
+      style.setProperty('--pc-shift-y', `${(y.p * (preference.matches ? 0 : depth)).toFixed(2)}px`);
       style.setProperty('--pc-reach', tilt.toFixed(4));
       style.setProperty('--pc-tilt', (tilt * light.p).toFixed(4));
       style.setProperty('--pc-active', light.p.toFixed(4));
@@ -210,6 +210,7 @@ const ProfileCard = ({
     };
 
     const aim = (nx: number, ny: number, on = true) => {
+      if (preference.matches) return;
       x.target = clamp(nx, -1, 1);
       y.target = clamp(ny, -1, 1);
       light.target = on ? 1 : 0;
@@ -245,6 +246,13 @@ const ProfileCard = ({
       release();
     };
 
+    const reset = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      x.target = x.p = x.v = y.target = y.p = y.v = light.target = light.p = 0;
+      write();
+    };
+    preference.addEventListener('change', reset);
     root.addEventListener('pointerenter', onEnter);
     root.addEventListener('pointermove', onMove);
     root.addEventListener('pointerleave', onLeave);
@@ -261,7 +269,7 @@ const ProfileCard = ({
 
     engineRef.current = { aim, release, write };
 
-    if (settingsRef.current.intro && !reduced) {
+    if (settingsRef.current.intro && !preference.matches) {
       x.p = 0.62;
       y.p = -0.55;
       light.p = 1;
@@ -275,6 +283,7 @@ const ProfileCard = ({
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      preference.removeEventListener('change', reset);
       root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerleave', onLeave);

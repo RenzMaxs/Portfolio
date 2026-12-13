@@ -608,14 +608,14 @@ const NeonGlyphs = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext('2d', { willReadFrequently: true });
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const colorData = new Float32Array(MAX_COLORS * 3);
     const clickData = new Float32Array(MAX_CLICKS * 4);
     const state = {
       time: 0,
       glyphTime: 0,
       clock: 0,
-      intro: settingsRef.current.intro && !reduce && !settingsRef.current.paused ? 0 : INTRO_SECONDS,
+      intro: settingsRef.current.intro && !preference.matches && !settingsRef.current.paused ? 0 : INTRO_SECONDS,
       width: 1,
       height: 1,
       ratio: 1,
@@ -724,7 +724,9 @@ const NeonGlyphs = ({
     const syncTargets = () => {
       const w = canvas.width;
       const h = canvas.height;
-      if (state.targets && state.targets.width === w && state.targets.height === h) return;
+      const count = settingsRef.current.glow > 0 ? BLOOM_LEVELS : 0;
+      if (state.targets && state.targets.width === w && state.targets.height === h &&
+          state.targets.levels.length === count) return;
       freeTargets();
       const quality = Math.min(1, 1.5 / Math.max(state.ratio, 1));
       const sw = Math.max(1, Math.round(w * quality));
@@ -732,7 +734,7 @@ const NeonGlyphs = ({
       const levels: Level[] = [];
       let lw = sw;
       let lh = sh;
-      for (let i = 0; i < BLOOM_LEVELS; i++) {
+      for (let i = 0; i < count; i++) {
         lw = Math.max(1, Math.round(lw / 2));
         lh = Math.max(1, Math.round(lh / 2));
         levels.push({ a: makeTarget(lw, lh), b: makeTarget(lw, lh) });
@@ -784,6 +786,7 @@ const NeonGlyphs = ({
     };
 
     const render = (dt: number) => {
+      if (!visible || document.hidden) return;
       const { scene, down, blur, up, accum, composite } = programs;
       if (!scene || !down || !blur || !up || !accum || !composite || broken || lost) return;
       const s = settingsRef.current;
@@ -868,7 +871,7 @@ const NeonGlyphs = ({
       const au = accum.uniforms;
       gl.useProgram(accum.program);
       bind(0, targets.scene.texture);
-      bind(1, targets.levels[0].a.texture);
+      bind(1, targets.levels[0]?.a.texture ?? targets.scene.texture);
       bind(2, read.texture);
       gl.uniform1i(au.uScene, 0);
       gl.uniform1i(au.uBloom, 1);
@@ -940,7 +943,7 @@ const NeonGlyphs = ({
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
-      const moving = !s.paused && !reduce;
+      const moving = !s.paused && !preference.matches;
       if (moving) {
         state.clock += dt;
         state.intro += dt;
@@ -951,7 +954,7 @@ const NeonGlyphs = ({
         state.intro = INTRO_SECONDS;
       }
       const { pointer, hover, lean } = state;
-      const leaning = s.mouseInteraction && pointer.inside && !reduce;
+      const leaning = s.mouseInteraction && pointer.inside && !preference.matches;
       const leanX = leaning ? ((pointer.x / state.width) * 2 - 1) * 5 : 0;
       const leanY = leaning ? ((pointer.y / state.height) * 2 - 1) * 3 : 0;
       if (dt > 0) {
@@ -1012,7 +1015,7 @@ const NeonGlyphs = ({
 
     const onPointerDown = (event: PointerEvent) => {
       const s = settingsRef.current;
-      if (!s.mouseInteraction || !s.burstOnClick || event.button !== 0 || reduce || s.paused) return;
+      if (!s.mouseInteraction || !s.burstOnClick || event.button !== 0 || preference.matches || s.paused) return;
       if (
         event.target instanceof Element &&
         event.target.closest('a, button, input, textarea, select, label, [role="button"]')
@@ -1060,6 +1063,7 @@ const NeonGlyphs = ({
     window.addEventListener('pointerdown', onPointerDown);
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
+    preference.addEventListener('change', onVisibility);
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
     resize();
@@ -1079,6 +1083,7 @@ const NeonGlyphs = ({
       window.removeEventListener('pointerdown', onPointerDown);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
+      preference.removeEventListener('change', onVisibility);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       if (!gl.isContextLost()) {

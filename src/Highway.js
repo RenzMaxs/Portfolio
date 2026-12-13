@@ -30,7 +30,7 @@ void main() {
   float depth = cameraPosition.z + z;
   float rib = mod(z + 3., 10.) - 5.;
   float gap = abs(rib);
-  vec3 lamp = mix(vec3(1., .012, .044), vec3(.006, .22, 1.), smoothstep(-.24,.24,point.x));
+  vec3 lamp = point.x < 0. ? vec3(1., .118, .22) : vec3(0., .4, 1.);
   vec3 color = vec3(.014,.022,.049);
   float haze = 1. - exp(-depth*.018);
   if (y > .0001) {

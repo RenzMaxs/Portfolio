@@ -24,7 +24,22 @@ function syncPreference() {
   lenis?.destroy();
   lenis = reduced.matches || coarse.matches ? null : new Lenis({ autoRaf: false, syncTouch: false });
   lenis?.on("scroll", ScrollTrigger.update);
+  syncScrollLock();
 }
+function syncScrollLock() {
+  const locked = !!document.querySelector("dialog:modal");
+  if (document.documentElement.hasAttribute("data-modal") !== locked) {
+    document.documentElement.toggleAttribute("data-modal", locked);
+    window.dispatchEvent(new Event("portfolio:modal"));
+  }
+  if (locked) lenis?.stop();
+  else lenis?.start();
+}
+// Observe native open state, including Escape, programmatic close and removal.
+const lock = new MutationObserver(syncScrollLock);
+for (const dialog of document.querySelectorAll("dialog.studio"))
+  lock.observe(dialog, { attributes: true, attributeFilter: ["open"] });
+lock.observe(document.body, { childList: true });
 syncPreference();
 reduced.addEventListener("change", syncPreference);
 coarse.addEventListener("change", syncPreference);
@@ -39,7 +54,7 @@ export function jumpTo(top) {
 export function restoreWorkScroll(top) {
   lenis?.resize();
   jumpTo(top);
-  refreshLayout();
+  requestRefresh();
 }
 
 const ring = document.querySelector(".return-ring");
@@ -74,15 +89,19 @@ ScrollTrigger.create({
 });
 // Coalesce layout changes after React commits and image/font loads. A Lenis
 // resize resets its target, so leave an in-flight anchor animation intact.
-let refreshFrame;
+let refreshFrame, refreshTimer;
 function refreshLayout() {
+  clearTimeout(refreshTimer);
   cancelAnimationFrame(refreshFrame);
   refreshFrame = 0;
   if (lenis && !lenis.isScrolling) lenis.resize();
   ScrollTrigger.refresh();
 }
 function requestRefresh() {
-  if (!refreshFrame) refreshFrame = requestAnimationFrame(refreshLayout);
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if (!refreshFrame) refreshFrame = requestAnimationFrame(refreshLayout);
+  }, 100);
 }
 document.fonts.ready.then(requestRefresh);
 document.fonts.addEventListener("loadingdone", requestRefresh);
@@ -92,6 +111,14 @@ document.addEventListener("load", event => {
 const layout = new ResizeObserver(requestRefresh);
 for (const element of [header, ...sections]) layout.observe(element);
 window.addEventListener("pageshow", requestRefresh);
+window.addEventListener("resize", requestRefresh);
+window.addEventListener("portfolio:unpin", () => {
+  lenis?.resize();
+  jumpTo(scrollY);
+  requestRefresh();
+});
+layout.observe(document.getElementById("yamato"));
+layout.observe(document.querySelector(".interest-strip"));
 
 document.addEventListener("click", event => {
   const link = event.target.closest?.('a[href^="#"]');

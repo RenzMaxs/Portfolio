@@ -119,14 +119,14 @@
             </button>
           </div>
           <details class="volume-menu" data-lenis-prevent>
-            <summary aria-label="Music player and playlist" title="Music player and playlist">
+            <summary aria-label="Expand music player and playlist" title="Music player and playlist">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M3 6h15M3 11h10M3 16h7m7-5 5 3-5 3z"
                 />
               </svg>
             </summary>
-            <div id="volume-control"><span role="status">Loading playlist…</span></div>
+            <div id="volume-control" class="t-dropdown" data-origin="top-right"><span role="status">BrooklynBloodPop!</span></div>
           </details>
         </div>
       </div>
@@ -145,11 +145,11 @@
       <a href="#projects" aria-label="04 Selected Work"><span class="hud-number">04</span><span class="hud-label">Selected Work</span></a>
       <a href="#contact" aria-label="05 Contact"><span class="hud-number">05</span><span class="hud-label">Contact</span></a>
     </nav>
+    <canvas id="world" aria-hidden="true"></canvas>
     <main id="main" tabindex="-1" class="ambient-mesh">
       <section id="home" data-lens-scroll tabindex="-1" aria-labelledby="name">
         <div class="field-panel">
           <div class="field-landscape" aria-hidden="true"></div>
-          <canvas class="depth-field" aria-hidden="true"></canvas>
           <div class="shell hero">
             <div class="hero-copy">
               <p class="role"><span class="role-slash" aria-hidden="true">//</span> Full-Stack Software Engineer</p>
@@ -204,7 +204,7 @@
               </div>
               <figcaption class="field-caption">
                 <span class="scene-hint" aria-live="polite"
-                  >Drag to swing · Tap to flip</span
+                  >Drag to tilt · Swipe or tap to flip</span
                 >
                 <div class="field-controls">
                   <button
@@ -239,13 +239,17 @@
       </section>
       <div class="interest-strip">
         <div id="interest-marquee" class="marquee-window">
-          <div class="marquee-set">
-            <span>Web development</span><span>Creative coding</span>
-            <button type="button" data-photo-gallery aria-haspopup="dialog" aria-controls="photo-gallery">Landscape photography</button>
-            <button type="button" aria-haspopup="dialog" aria-controls="gym-log">Gym workouts</button>
+          <div class="marquee-track">
+            <div class="marquee-set">
+              <span>Web development</span> <i aria-hidden="true">·</i>
+              <span>Creative coding</span> <i aria-hidden="true">·</i>
+              <button type="button" data-photo-gallery aria-haspopup="dialog" aria-controls="photo-gallery">Landscape photography</button> <i aria-hidden="true">·</i>
+              <button type="button" aria-haspopup="dialog" aria-controls="gym-log">Gym workouts</button> <i aria-hidden="true">·</i>
+            </div>
           </div>
         </div>
       </div>
+      <div id="yamato" aria-hidden="true"></div>
       <section class="section shell about" id="about" tabindex="-1">
         <div class="section-heading">
           <div class="eyebrow"><i></i> About me</div>
@@ -283,14 +287,13 @@
           </div>
         </div>
       </section>
-      <div id="yamato" aria-hidden="true"></div>
       <section class="shell" id="projects" tabindex="-1" aria-label="Selected work">
         <div class="work-vignette" aria-hidden="true"></div>
         <div id="work-cards">
           <h2>Selected <span>work.</span></h2>
           <article data-project="calculator">
             <h3>Calculator</h3>
-            <p>A pocket calculator saves unfinished expressions between visits.</p>
+            <p>A pocket calculator that saves your unfinished expressions between visits.</p>
             <a href="projects/calculator/index.html" aria-label="Live demo of Calculator">Live demo</a>
             <a href="https://github.com/RenzMaxs/Portfolio/tree/main/projects/calculator" aria-label="GitHub for Calculator">GitHub</a>
           </article>
@@ -334,12 +337,13 @@
               LinkedIn <svg aria-hidden="true"><use href="#up-right"/></svg>
             </a>
             <a class="social-card" href="https://github.com/renzmaxs" target="_blank" rel="noopener noreferrer">
-              <img src="assets/key-icons/github.svg" width="24" height="24" alt="" loading="lazy"/>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 22v-3.5c-3.8 1.2-4.5-1.8-4.5-1.8-.6-1.4-1.5-1.8-1.5-1.8M15 22v-4a3.6 3.6 0 0 0-1-2.6c3.5-.4 7-1.7 7-7a5.4 5.4 0 0 0-1.5-3.8A5 5 0 0 0 19.3 1S18 1 15 2.6a13 13 0 0 0-6 0C6 1 4.7 1 4.7 1a5 5 0 0 0-.2 3.6A5.4 5.4 0 0 0 3 8.4c0 5.3 3.5 6.6 7 7A3.6 3.6 0 0 0 9 18"/></svg>
               GitHub <svg aria-hidden="true"><use href="#up-right"/></svg>
             </a>
             <div class="social-card cv-card">
-              <button type="button" aria-haspopup="dialog" aria-controls="resume" aria-label="Quick view Resume / CV"><svg aria-hidden="true"><use href="#resume-icon"/></svg>Resume / CV <span>Quick view</span></button>
-              <a href="assets/Rensford-Dave-Macas-CV.pdf" download="Rensford-Dave-Macas-CV.pdf" data-reticle="PDF">Download CV (PDF) <svg aria-hidden="true"><use href="#down"/></svg></a>
+              <svg aria-hidden="true"><use href="#resume-icon"/></svg>
+              <button type="button" aria-haspopup="dialog" aria-controls="resume" aria-label="Quick view Resume / CV" title="Quick view">Resume / CV</button>
+              <a href="assets/Rensford-Dave-Macas-CV.pdf" download="Rensford-Dave-Macas-CV.pdf" data-reticle="PDF" aria-label="Download CV (PDF)" title="Download CV (PDF)"><svg aria-hidden="true"><use href="#down"/></svg></a>
             </div>
           </div>
         </div>
@@ -370,7 +374,15 @@
           <h2 id="gym-title">Gym <em>workouts</em></h2>
           <button class="studio-close" aria-label="Close workouts" autofocus>×</button>
         </div>
-        <div id="gym-stats"></div>
+        <div id="gym-stats">
+          <h3>Training split</h3>
+          <dl class="training">
+            <div><dt>Push</dt><dd>Chest, shoulders and triceps</dd><dd>Dumbbell press</dd></div>
+            <div><dt>Pull</dt><dd>Back and biceps</dd><dd>Lat pulldown</dd></div>
+            <div><dt>Legs</dt><dd>Glutes and hamstrings</dd><dd>Deadlift</dd></div>
+          </dl>
+          <p>Good form before heavier weight.</p>
+        </div>
       </div>
     </dialog>
     <dialog class="studio" data-lenis-prevent id="resume" aria-labelledby="resume-title">

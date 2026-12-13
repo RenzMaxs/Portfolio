@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import { gsap } from "./gsap";
 import { slash } from "./slash";
-import { jumpTo } from "./motion";
 import gym from "./gym.json";
 import "./Studio.css";
 
@@ -18,7 +17,7 @@ function setupGallery() {
     const w = img.getAttribute("width"), h = img.getAttribute("height");
     print.style.setProperty("--ratio", w / h);
     const meta = document.createElement("small");
-    meta.textContent = w + " × " + h + "  ·  — mm  ·  — s";
+    meta.textContent = w + " × " + h;
     print.append(meta);
   }
 
@@ -74,83 +73,36 @@ function setupGallery() {
   };
 }
 
-// Keep Tab inside the controls instead of passing through browser chrome.
-document.addEventListener("keydown", e => {
-  if (e.key !== "Tab" || e.defaultPrevented) return;
-  const dialog = e.target.closest(".studio[open], .work-drawer[open]");
-  if (!dialog) return;
-  const controls = dialog.querySelectorAll("button:enabled, a[href]");
-  const last = controls.length - 1;
-  if (document.activeElement === controls[e.shiftKey ? 0 : last]) {
-    e.preventDefault();
-    controls[e.shiftKey ? last : 0].focus();
-  }
-});
-
 export function setupDialogs(mountGym) {
-  for (const dialog of document.querySelectorAll(".studio")) {
-    const panel = dialog.querySelector(".studio-panel");
-
-    let trigger, stopCut, closing, initialized = false;
-    function close() {
-      if (closing) return;
-      closing = true;
-      stopCut?.();
-      const finish = () => {
-        dialog.close();
-        gsap.set(panel, { clearProps: "transform,opacity" });
-        trigger.focus({ preventScroll: true });
-      };
-      gsap.killTweensOf(panel);
-      if (reduced.matches) return finish();
-      gsap.to(panel, { opacity: 0, duration: .18, onComplete: finish });
+  for (const dialog of document.querySelectorAll("dialog.studio")) {
+    let initialized = false;
+    function prepare() {
+      if (initialized) return;
+      if (dialog.id === "photo-gallery") setupGallery();
+      if (dialog.id === "gym-log") mountGym();
+      initialized = true;
     }
-    dialog.querySelector(".studio-close").onclick = close;
-    dialog.oncancel = e => { e.preventDefault(); close(); };
-    dialog.onclick = e => { if (e.target === dialog) close(); };
-    document.addEventListener("click", e => {
-      const opener = e.target.closest('[aria-controls="' + dialog.id + '"]');
-      if (!opener || dialog.open) return;
-      if (!initialized) {
-        if (dialog.id === "photo-gallery") setupGallery();
-        else if (dialog.id === "gym-log") mountGym();
-        initialized = true;
-      }
-      trigger = opener;
-      closing = false;
-      jumpTo(scrollY);
-      dialog.showModal();
-      dialog.scrollTop = 0;
-      if (reduced.matches) return;
-      stopCut = slash(dialog);
-      for (const counter of panel.querySelectorAll("[data-count]")) {
-        const value = Number(counter.dataset.count);
-        gsap.fromTo(counter, { textContent: 0 }, {
-          textContent: value, duration: .85, overwrite: true, onComplete: () => { counter.textContent = value; },
-          snap: { textContent: Number.isInteger(value) ? 1 : 0.01 }, ease: "power2.out"
-        });
-      }
-      const meter = panel.querySelector(".weekly i");
-      if (meter) gsap.fromTo(meter, { scaleX: 0 }, { scaleX: 1, duration: .85, overwrite: true });
-    });
+    function open() {
+      prepare();
+      const cancel = slash(dialog);
+      if (cancel) dialog.addEventListener("portfolio:dismiss", cancel, { once: true });
+    }
+    if (dialog.open) open();
+    dialog.addEventListener("portfolio:studio", open);
   }
 }
 
 export function Gym() {
-  const { sample, split, weeklySessions, weeklyGoal, mindset, records } = gym;
   return <>
-    <div className="training">
-      <div className="split">Training split<strong>{split.join(" / ")}</strong></div>
-      <div className="weekly">This week
-        <strong><span data-count={weeklySessions}>{weeklySessions}</span> / {weeklyGoal} sessions</strong>
-        <i style={{ width: Math.min(100, weeklySessions / weeklyGoal * 100) + "%" }} />
-      </div>
-      {records.map(({ lift, kg }) => <div className="lift-pr" key={lift}>{lift} · PR
-        <strong><span data-count={kg}>{kg}</span> kg</strong>
+    <h3>Training split</h3>
+    <dl className="training">
+      {gym.split.map(({ day, focus, exercise }) => <div key={day}>
+        <dt>{day}</dt>
+        <dd>{focus}</dd>
+        <dd>{exercise}</dd>
       </div>)}
-    </div>
-    <p className="mindset">{mindset}</p>
-    {sample && <p className="sample">Sample training log · Illustrative figures</p>}
+    </dl>
+    <p className="mindset">{gym.mindset}</p>
   </>;
 }
 
