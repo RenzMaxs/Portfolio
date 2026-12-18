@@ -157,7 +157,7 @@ export function Contact() {
       if (copied) selection.removeAllRanges();
     }
     if (copied) burst(e.clientX || rect.left + rect.width / 2, e.clientY || rect.top + rect.height / 2);
-    setLabel(copied ? "Copied ✓" : "Email selected");
+    setLabel(copied ? "Copied ✓" : "Selected — use Copy");
     clearTimeout(reset.current);
     reset.current = setTimeout(() => setLabel("Copy Email"), 2200);
   }

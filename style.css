@@ -776,6 +776,19 @@ h2 {
   font-size: 16px;
   color: var(--muted);
 }
+.resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-top: 24px;
+}
+.resume-actions .button { gap: 8px; padding-inline: 16px; }
+@media (max-width: 390px) {
+  .resume-actions { column-gap: 12px; }
+  .resume-actions > * { font-size: 13px; }
+  .resume-actions .button { padding-inline: 12px; }
+}
 .hobbies {
   gap: 15px;
   flex-wrap: wrap;
@@ -803,7 +816,7 @@ footer {
   justify-content: space-between;
   color: var(--muted);
   padding-block: 17px;
-  font-size: 10px;
+  font-size: 12px;
 }
 footer a {
   display: grid;
@@ -962,8 +975,10 @@ footer a {
     padding-block: 50px;
   }
   footer {
-    font-size: 9px;
-    gap: 18px;
+    font-size: 11px;
+    letter-spacing: .02em;
+    text-wrap: balance;
+    gap: 10px;
   }
   }
 @media (max-width: 390px) {
@@ -1001,6 +1016,8 @@ footer a {
   border-radius: 50%;
   cursor: pointer;
 }
+.volume-menu:not([open]) .deck-close,
+.volume-menu[open] summary svg:first-child { display: none; }
 .volume-menu summary::-webkit-details-marker {
   display: none;
 }
@@ -1322,8 +1339,8 @@ footer a {
   .hero {
     grid-template-columns: 1fr;
     min-height: 0;
-    gap: 4px;
-    padding-block: 32px 10px;
+    gap: 18px;
+    padding-block: 26px 10px;
   }
   .hero h1 {
     margin-bottom: 14px;
@@ -1333,7 +1350,7 @@ footer a {
   }
   .camera-stage,
   .field-object .portrait-stage {
-    height: clamp(256px, 70vw, 330px);
+    height: clamp(244px, 65vw, 330px);
   }
   .field-caption {
     margin-top: 0;
@@ -1414,7 +1431,7 @@ h2 {
   display: flex;
   align-items: center;
   overflow: hidden;
-  background: var(--accent-paper);
+  background: color-mix(in srgb, var(--accent-paper) 78%, var(--bg-void));
   color: var(--bg-void);
   border-block: 1px solid var(--border-subtle);
 }
@@ -1435,7 +1452,7 @@ h2 {
   gap: clamp(20px, 3vw, 60px);
   flex: none;
   min-width: 100vw;
-  padding: 10px clamp(10px, 1.5vw, 30px);
+  padding: 5px clamp(10px, 1.5vw, 30px);
   white-space: nowrap;
 }
 .marquee-set > :is(span, button) {
@@ -1662,7 +1679,7 @@ canvas[aria-hidden="true"], #welcome { pointer-events: none; }
 }
 @keyframes record-spin { to { transform: rotate(1turn); } }
 .player-timeline input { display: block; width: 100%; height: 44px; accent-color: var(--action); cursor: pointer; margin: 0; }
-.player-timeline > div { display: flex; justify-content: space-between; color: var(--muted); font: .75rem var(--mono); }
+.player-timeline > div { display: flex; justify-content: space-between; }
 .transport { display: flex; justify-content: center; gap: 10px; }
 .transport button { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; color: var(--ink); border-radius: 50%; }
 .transport .transport-play { background: var(--action); color: var(--on-accent); }
@@ -1670,7 +1687,16 @@ canvas[aria-hidden="true"], #welcome { pointer-events: none; }
 .transport svg { width: 17px; height: 17px; fill: currentColor; stroke: none; }
 .track-list { list-style: none; padding: 4px 0; margin: 0; border-block: 1px solid var(--line); }
 .track-list button { display: grid; grid-template-columns: 2ch 1fr auto; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 6px 9px; border-radius: 4px; background: transparent; text-align: left; font-size: .94rem; }
-.track-list time,.track-number { color: var(--muted); font: .75rem var(--mono); }
+.track-list time, .track-number, .player-timeline > div {
+  color: color-mix(in srgb, var(--ink) 32%, var(--muted));
+  font: 600 .75rem/1.4 var(--mono);
+}
+@media (max-width: 600px) {
+  #volume-control .track-list { max-height: 162px; overflow-y: auto; scrollbar-width: thin; }
+  #volume-control .track-list button:focus-visible { outline-offset: -3px; }
+  #volume-control .spectrum { height: 28px; margin-top: 0; }
+  #volume-control .record { flex-basis: 44px; }
+}
 .track-list button:hover { background: var(--bg); }
 .track-list button[aria-current] { color: var(--accent-text); background: color-mix(in srgb, var(--action) 10%, var(--panel)); box-shadow: inset 2px 0 var(--action); }
 .player-volume { padding-inline: 2px; }
@@ -1923,7 +1949,9 @@ canvas[aria-hidden="true"], #welcome { pointer-events: none; }
 }
 @media (max-width: 690px) {
   #home .hero-foot { display: none; }
-  #home .hero { padding-bottom: calc(var(--dock-space) + 10px); }
+  .coursework ul { display: grid; grid-template-columns: repeat(3, auto); }
+  .coursework li { text-align: center; }
+  #home .hero { padding-bottom: calc(var(--dock-space) + 18px); }
   .hobbies { display: grid; gap: 10px; }
   .hobbies button { padding-inline: 18px; }
   .hobbies button span { margin-left: auto; }

@@ -143,8 +143,8 @@ dialog#gym-log { width: min(730px, 94vw); }
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: conic-gradient(from 150deg at 26% -8%, transparent, #ff1e3824 38deg, transparent 65deg),
-    conic-gradient(from 156deg at 94% -5%, transparent, #0066ff33 56deg, transparent 86deg);
+  background: radial-gradient(ellipse 48% 110% at 8% 100%, #ff1e3824, transparent 90%),
+    radial-gradient(ellipse 48% 110% at 94% 100%, #0066ff33, transparent 90%);
 }
 #contact h2 { font-size: clamp(44px, 12vw, 175px); letter-spacing: -.07em; }
 #contact h2 span { letter-spacing: -.035em; }

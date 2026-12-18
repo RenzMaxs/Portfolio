@@ -177,7 +177,7 @@ export default function Toolkit() {
       <div className="keyboard-stage" onPointerMove={orient} onPointerLeave={orient}>
         <div className="macro-pad" ref={pad}>
           <div className="pad-bezel" aria-hidden="true">
-            <b>RDM / 12</b><span data-on={sound}>SFX {sound ? "ON" : "OFF"}</span>
+            <b>{keys[index][1]}</b><span data-on={sound}>SFX {sound ? "ON" : "OFF"}</span>
           </div>
           <div className="keyboard" role="group" aria-label="Skill keypad" aria-describedby="pad-help">
             {keys.map(([legend, title], i) => {
@@ -190,6 +190,7 @@ export default function Toolkit() {
                   <span className="keytop">
                     <small>{shortcuts[i] || (sound ? "ON" : "OFF")}</small>
                     <b><Legend symbol={legend} /></b>
+                    {!audio && <span className="key-label">{title === "JSON & APIs" ? "JSON/API" : title}</span>}
                   </span>
                 </span>
               </button>;

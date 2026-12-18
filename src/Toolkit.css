@@ -134,7 +134,17 @@
   font-size: clamp(11px,2.5cqw,14px);
   color: var(--signal);
 }
-.keytop b { margin-top: 12%; }
+.key-label {
+  position: absolute;
+  bottom: 15%;
+  font: 600 clamp(10px, 2.6cqw, 13px)/1 "DM Sans", sans-serif;
+  color: #d8e2f4;
+}
+.skill-key:not(:last-child) b { transform: translateY(-12%); }
+@container (max-width: 320px) {
+  .keytop small { font-size: 9px; top: 8%; }
+  .key-label { font-size: 9px; }
+}
 .skill-key:last-child b { font-size: .8em; }
 .skill-key[aria-pressed=true], .skill-key:active {
   background: var(--led);
@@ -149,7 +159,7 @@
 .skill-key[aria-pressed=true] .keytop::after {
   content: "";
   position: absolute;
-  bottom: 9%;
+  bottom: 6%;
   width: 28%;
   height: 3px;
   background: white;
@@ -162,7 +172,7 @@
 #toolkit .skill-key:focus-visible .keytop { outline: 3px solid #fff; outline-offset: -5px; }
 #pad-help {
   margin-top: 54px;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 14px;
 }
 #pad-help kbd {

@@ -14,7 +14,7 @@ const repo = "https://github.com/RenzMaxs/Portfolio";
 const filters = ["All projects", "Utilities", "Games", "Websites"];
 const projects = [
   {
-    id: "calculator", category: "Utilities", at: 0,
+    id: "calculator", routeLabel: "Calc", category: "Utilities", at: 0,
     stack: ["JavaScript", "CSS", "localStorage"],
     highlights: [
       "Close the tab midway through a calculation and the display picks up where you left off.",
@@ -23,7 +23,7 @@ const projects = [
     file: "Calculator.js", source: calculatorSource,
   },
   {
-    id: "rock-paper-scissors", category: "Games", at: 65,
+    id: "rock-paper-scissors", routeLabel: "RPS", category: "Games", at: 65,
     stack: ["JavaScript", "DOM", "localStorage"],
     highlights: [
       "Each round pairs your move with a random choice and shows both moves alongside the result.",
@@ -32,7 +32,7 @@ const projects = [
     file: "Rock-Paper-Scissors.js", source: gameSource,
   },
   {
-    id: "breakwater-brawl", category: "Games", at: 130,
+    id: "breakwater-brawl", routeLabel: "Brawl", category: "Games", at: 130,
     stack: ["Canvas", "JavaScript", "Web Audio"],
     highlights: [
       "Face a computer rival in a pixel-art arena with a round timer and live health meters.",
@@ -40,7 +40,7 @@ const projects = [
     ],
   },
   {
-    id: "quintet", category: "Websites", at: 195,
+    id: "quintet", routeLabel: "Quintet", category: "Websites", at: 195,
     stack: ["JavaScript", "Canvas", "GitHub Pages"],
     highlights: [
       "A shared list of friends powers both the navigation and individual profile sections.",
@@ -123,7 +123,7 @@ const Showroom = memo(function Showroom({ inspect }) {
         <button key={project.id} className="work-tile" data-reticle="VIEW" aria-haspopup="dialog"
           onClick={() => inspect(project)}>
           <Artwork project={project}/>
-          <span className="tile-number">0{i+1}</span>
+          {project.id !== "overview" && <span className="tile-number">0{i+1}</span>}
           <span className="tile-title">{project.name} <Icon name="up-right"/></span>
           <span className="tile-copy">{project.description}</span>
           <Badges project={project}/>
@@ -141,10 +141,11 @@ function Device({ project }) {
         sandbox="allow-scripts" referrerPolicy="no-referrer" src={project.preview}/>
         : <Artwork project={project}/>}
     </div>
-    <button className="launch-app" aria-pressed={live} onClick={() => setLive(!live)}>
+    <button className="launch-app" aria-describedby="preview-note" aria-pressed={live} onClick={() => setLive(!live)}>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d={live ? "M6 6h12v12H6z" : "M7 4v16l13-8z"}/></svg>
-      {live ? "Stop preview" : "Launch Live Interactive App"}
+      {live ? "Stop preview" : "Try here"}
     </button>
+    <p id="preview-note" className="preview-note">This preview resets when closed. The full demo opens in a new tab.</p>
   </div>;
 }
 
@@ -189,7 +190,7 @@ function Drawer({ project, close }) {
           event.clientY < box.top || event.clientY > box.bottom) dismiss();
     }}>
     <div className="drawer-top">
-      <span>{summary ? "Selected work" : "App inspector"} / 0{projects.indexOf(project) + 1}</span>
+      <span>{summary ? "Selected work" : "App inspector / 0" + (projects.indexOf(project) + 1)}</span>
       <button aria-label="Close project details" onClick={dismiss}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
       </button>
@@ -201,7 +202,7 @@ function Drawer({ project, close }) {
         <p>{project.description}</p>
         <Badges project={project}/>
         <div className="drawer-actions">
-          {!summary && <Demo project={project} label="Open Full Demo"/>}
+          {!summary && <Demo project={project} label="Open full demo"/>}
           <a href={project.github} target="_blank" rel="noopener">GitHub <Icon name="up-right"/></a>
         </div>
         <h3>{summary ? "My projects" : "Highlights"}</h3>
@@ -264,7 +265,9 @@ function Cockpit({ index, inspect }) {
     <div className="route" role="group" aria-label="Jump to a milestone">
       {projects.map((item, i) => <button key={item.id} data-stop={item.id === "overview" ? routeLength : item.at}
         aria-label={item.name} aria-pressed={i === index}>
-        <span>0{i+1}</span><b>{item.name}</b>
+        {item.routeLabel && <span>0{i+1}</span>}
+        <b>{item.name}</b>
+        <strong>{item.routeLabel || item.name}</strong>
       </button>)}
     </div>
     <div className="drive-tools">
@@ -322,12 +325,12 @@ export default function ProjectShowcase() {
         <div className="work-switch" role="group" aria-label="Selected work view">
           <i ref={marker} aria-hidden="true"/>
           <button aria-controls="cockpit" aria-pressed={drive} onClick={() => setDrive(true)}>
-            <Wheel/><span>01</span> Cockpit Drive
+            <Wheel/> Cockpit Drive
           </button>
-          <button aria-controls="showroom" aria-pressed={!drive} onClick={() => setDrive(false)}>
+          <button title="Showroom grid" aria-controls="showroom" aria-pressed={!drive} onClick={() => setDrive(false)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{[3,13].flatMap(x => [3,13].map(y =>
               <rect key={x+"-"+y} x={x} y={y} width="7.5" height="7.5" rx="1.5"/>))}</svg>
-            <span>02</span> Showroom Grid
+            Browse {projects.length - 1} projects
           </button>
         </div>
       </div>
