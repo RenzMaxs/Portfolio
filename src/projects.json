@@ -1,0 +1,123 @@
+[
+  {
+    "id": "calculator",
+    "name": "Calculator",
+    "routeLabel": "Calc",
+    "category": "Utilities",
+    "description": "A pocket calculator that saves your unfinished expressions between visits.",
+    "stack": [
+      "JavaScript",
+      "CSS",
+      "localStorage"
+    ],
+    "highlights": [
+      "Close the tab midway through a calculation and the display picks up where you left off.",
+      "The parser handles multiplication and division first, checks incomplete expressions and flags invalid results."
+    ]
+  },
+  {
+    "id": "rock-paper-scissors",
+    "name": "Rock Paper Scissors",
+    "routeLabel": "RPS",
+    "category": "Games",
+    "description": "Play against the computer and keep your score between visits.",
+    "stack": [
+      "JavaScript",
+      "DOM",
+      "localStorage"
+    ],
+    "highlights": [
+      "Each round pairs your move with a random choice and shows both moves alongside the result.",
+      "Wins, losses and ties survive a reload. An unreadable saved score starts a fresh game."
+    ]
+  },
+  {
+    "id": "breakwater-brawl",
+    "name": "Breakwater Brawl",
+    "routeLabel": "Brawl",
+    "category": "Games",
+    "description": "Face a computer rival in a 60-second pixel-art brawl on the docks.",
+    "stack": [
+      "Canvas",
+      "JavaScript",
+      "Web Audio"
+    ],
+    "highlights": [
+      "Face a computer rival in a pixel-art arena with a round timer and live health meters.",
+      "Keyboard and touch controls share the same moves. Longer kicks trade reach for recovery time."
+    ],
+    "cover": "cover.webp"
+  },
+  {
+    "id": "quintet",
+    "name": "Quintet",
+    "routeLabel": "Quintet",
+    "category": "Websites",
+    "description": "Browse friends’ photos and stories against an animated starfield.",
+    "stack": [
+      "JavaScript",
+      "Canvas",
+      "GitHub Pages"
+    ],
+    "highlights": [
+      "A shared list of friends powers both the navigation and individual profile sections.",
+      "A canvas starfield, layered planet and optional soundtrack set the scene for the group’s photos and stories."
+    ],
+    "href": "https://renzmaxs.github.io/quintet/",
+    "github": "https://github.com/RenzMaxs/quintet"
+  },
+  {
+    "id": "2nd-Portfolio",
+    "name": "2nd Portfolio",
+    "routeLabel": "Folio",
+    "category": "Websites",
+    "description": "Explore my earlier portfolio, with a music player and interactive projects.",
+    "stack": [
+      "React",
+      "TypeScript",
+      "Tailwind CSS"
+    ],
+    "highlights": [
+      "Enter with music or browse in silence.",
+      "Switch between light and dark themes and try the built-in calculator and games."
+    ],
+    "entry": "demo/index.html",
+    "cover": "cover.webp"
+  },
+  {
+    "id": "3D-Christmas-Web",
+    "name": "3D Christmas Web",
+    "routeLabel": "Xmas",
+    "category": "Websites",
+    "description": "Write a Christmas wish and watch a glowing tree turn into a spiral of stars.",
+    "stack": [
+      "Three.js",
+      "GSAP",
+      "WebGL"
+    ],
+    "highlights": [
+      "Drag to rotate the tree and zoom in on the lights.",
+      "Personalize the greeting and change the colors of the lights."
+    ],
+    "entry": "demo.html",
+    "cover": "cover.webp"
+  },
+  {
+    "id": "Driving-Simulator",
+    "name": "Driving Simulator",
+    "routeLabel": "Drive",
+    "category": "Games",
+    "description": "Drive a Dodge Challenger SRT Demon 170 through red rock country.",
+    "stack": [
+      "Three.js",
+      "JavaScript",
+      "GSAP"
+    ],
+    "highlights": [
+      "Use the arrow keys or WASD to steer, accelerate and brake.",
+      "Time your run from zero to 60 mph and through the quarter mile."
+    ],
+    "entry": "Demon-170.html",
+    "cover": "cover.webp"
+  }
+]

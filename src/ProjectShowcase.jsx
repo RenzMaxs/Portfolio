@@ -8,68 +8,25 @@ import { mountDrive, reduced, routeLength } from "./SummaryDrive";
 import storageSource from "../projects/storage.js" with { type: "text" };
 import calculatorSource from "../projects/calculator/Calculator.js" with { type: "text" };
 import gameSource from "../projects/rock-paper-scissors/Rock-Paper-Scissors.js" with { type: "text" };
+import { catalog, repo } from "./catalog.mjs";
 import "./ProjectShowcase.css";
 
-const repo = "https://github.com/RenzMaxs/Portfolio";
-const filters = ["All projects", "Utilities", "Games", "Websites"];
-const projects = [
-  {
-    id: "calculator", routeLabel: "Calc", category: "Utilities", at: 0,
-    stack: ["JavaScript", "CSS", "localStorage"],
-    highlights: [
-      "Close the tab midway through a calculation and the display picks up where you left off.",
-      "The parser handles multiplication and division first, checks incomplete expressions and flags invalid results.",
-    ],
-    file: "Calculator.js", source: calculatorSource,
-  },
-  {
-    id: "rock-paper-scissors", routeLabel: "RPS", category: "Games", at: 65,
-    stack: ["JavaScript", "DOM", "localStorage"],
-    highlights: [
-      "Each round pairs your move with a random choice and shows both moves alongside the result.",
-      "Wins, losses and ties survive a reload. An unreadable saved score starts a fresh game.",
-    ],
-    file: "Rock-Paper-Scissors.js", source: gameSource,
-  },
-  {
-    id: "breakwater-brawl", routeLabel: "Brawl", category: "Games", at: 130,
-    stack: ["Canvas", "JavaScript", "Web Audio"],
-    highlights: [
-      "Face a computer rival in a pixel-art arena with a round timer and live health meters.",
-      "Keyboard and touch controls share the same moves. Longer kicks trade reach for recovery time.",
-    ],
-  },
-  {
-    id: "quintet", routeLabel: "Quintet", category: "Websites", at: 195,
-    stack: ["JavaScript", "Canvas", "GitHub Pages"],
-    highlights: [
-      "A shared list of friends powers both the navigation and individual profile sections.",
-      "A canvas starfield, layered planet and optional soundtrack set the scene for the group’s photos and stories.",
-    ],
-  },
-  {
-    id: "overview", name: "Summary", at: 250,
-    description: "Four projects by Rensford Dave Macas.",
-    github: repo, stack: ["React", "Three.js", "GSAP"],
-    highlights: [
-      "The calculator and Rock Paper Scissors save your progress locally. Breakwater Brawl and Quintet use Canvas for the action and the night sky.",
-      "All four projects run in the browser. You can try each demo below.",
-    ],
-  },
-].map(project => {
-  if (project.id === "overview") return project;
-  // Read the public catalog once, before the interactive island replaces it.
-  const card = document.querySelector(`[data-project="${project.id}"]`);
-  const [demo, source] = card.querySelectorAll("a");
-  return {
-    ...project,
-    name: card.querySelector("h3").textContent,
-    description: card.querySelector("p").textContent,
-    href: demo.getAttribute("href"),
-    preview: "projects/" + project.id + "/index.html",
-    github: source.getAttribute("href"),
-  };
+const filters = ["All projects", ...new Set(catalog.map(project => project.category))];
+const downloads = {
+  calculator: { file: "Calculator.js", source: calculatorSource },
+  "rock-paper-scissors": { file: "Rock-Paper-Scissors.js", source: gameSource },
+};
+const projects = catalog.map((project, index) => ({
+  ...project, ...downloads[project.id],
+  at: index * routeLength / catalog.length,
+}));
+projects.push({
+  id: "overview", name: "Summary", at: routeLength - Math.min(10, routeLength / (2 * catalog.length)),
+  description: `${catalog.length} projects by Rensford Dave Macas.`,
+  github: repo, stack: ["React", "Three.js", "GSAP"],
+  highlights: ["Open any demo below to try it in a new tab."],
 });
+const number = value => String(value).padStart(2, "0");
 const stops = projects.map(project => project.at);
 
 function Icon({ name }) {
@@ -105,8 +62,9 @@ function Artwork({ project }) {
       <svg viewBox="0 0 64 64"><path d="M14 37V24a5 5 0 0 1 10 0v6-12a5 5 0 0 1 10 0v12-10a5 5 0 0 1 10 0v11-6a5 5 0 0 1 10 0v15a18 18 0 0 1-18 18h-4c-9 0-16-6-20-13l-5-9c-3-6 4-10 7-5l6 7 6-4h10a5 5 0 0 1 0 10h-7"/></svg>
       <svg viewBox="0 0 64 64"><path d="M19 35 11 13c-2-7 6-10 9-4l10 20 8-22c3-6 11-3 9 4l-5 17c4-5 10-1 9 4 5-2 8 2 7 7l-2 5c-3 10-10 15-20 15h-3c-9 0-14-4-19-11l-6-9c-4-6 2-11 7-7l7 6 6-5h10c7 0 7 10 0 10h-7"/></svg>
     </>}
-    {project.id === "breakwater-brawl" && <img src="projects/breakwater-brawl/cover.webp" loading="lazy" decoding="async" alt=""/>}
+    {project.cover && <img className="project-cover" src={project.cover} loading="lazy" decoding="async" alt=""/>}
     {project.id === "quintet" && <span className="orbit"/>}
+    {!project.cover && !["calculator", "rock-paper-scissors", "quintet", "overview"].includes(project.id) && <b>{project.routeLabel}</b>}
     {project.id === "overview" && <img src="assets/ferrari-458.webp" loading="lazy" decoding="async" alt=""/>}
   </span>;
 }
@@ -123,7 +81,7 @@ const Showroom = memo(function Showroom({ inspect }) {
         <button key={project.id} className="work-tile" data-reticle="VIEW" aria-haspopup="dialog"
           onClick={() => inspect(project)}>
           <Artwork project={project}/>
-          {project.id !== "overview" && <span className="tile-number">0{i+1}</span>}
+          {project.id !== "overview" && <span className="tile-number">{number(i + 1)}</span>}
           <span className="tile-title">{project.name} <Icon name="up-right"/></span>
           <span className="tile-copy">{project.description}</span>
           <Badges project={project}/>
@@ -190,7 +148,7 @@ function Drawer({ project, close }) {
           event.clientY < box.top || event.clientY > box.bottom) dismiss();
     }}>
     <div className="drawer-top">
-      <span>{summary ? "Selected work" : "App inspector / 0" + (projects.indexOf(project) + 1)}</span>
+      <span>{summary ? "Selected work" : "App inspector / " + number(projects.indexOf(project) + 1)}</span>
       <button aria-label="Close project details" onClick={dismiss}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
       </button>
@@ -211,7 +169,7 @@ function Drawer({ project, close }) {
           href={"data:text/javascript;charset=utf-8," + encodeURIComponent(storageSource + "\n" + project.source)}>
           Download {project.file}
         </a>}
-        {summary && <><h3>Live demos</h3>{projects.slice(0, 4).map(item =>
+        {summary && <><h3>Live demos</h3>{catalog.map(item =>
           <a className="summary-demo" key={item.id} href={item.href} target="_blank" rel="noopener">
             {item.name} <Icon name="up-right"/>
           </a>)}<Credit/></>}
@@ -251,21 +209,21 @@ function Cockpit({ index, inspect }) {
     </div>
     <div className="billboard" aria-live="polite">
       <div key={index}>
-        <small>{index === 4 ? "Finish" : "Project 0" + (index+1) + " / 04"}</small>
+        <small>{project.id === "overview" ? "Finish" : `Project ${number(index + 1)} / ${number(catalog.length)}`}</small>
         <h3>{project.name}</h3>
         <p>{project.description}</p>
       </div>
       <div className="billboard-actions">
         <button aria-haspopup="dialog" onClick={() => inspect(project)}>
-          {index === 4 ? "View Summary" : "Inspect Project"} <Icon name="arrow"/>
+          {project.id === "overview" ? "View Summary" : "Inspect Project"} <Icon name="arrow"/>
         </button>
-        {index !== 4 && <Demo project={project}/>}
+        {project.id !== "overview" && <Demo project={project}/>}
       </div>
     </div>
     <div className="route" role="group" aria-label="Jump to a milestone">
       {projects.map((item, i) => <button key={item.id} data-stop={item.id === "overview" ? routeLength : item.at}
         aria-label={item.name} aria-pressed={i === index}>
-        {item.routeLabel && <span>0{i+1}</span>}
+        {item.routeLabel && <span>{number(i + 1)}</span>}
         <b>{item.name}</b>
         <strong>{item.routeLabel || item.name}</strong>
       </button>)}
@@ -330,7 +288,7 @@ export default function ProjectShowcase() {
           <button title="Showroom grid" aria-controls="showroom" aria-pressed={!drive} onClick={() => setDrive(false)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{[3,13].flatMap(x => [3,13].map(y =>
               <rect key={x+"-"+y} x={x} y={y} width="7.5" height="7.5" rx="1.5"/>))}</svg>
-            Browse {projects.length - 1} projects
+            Browse {catalog.length} projects
           </button>
         </div>
       </div>

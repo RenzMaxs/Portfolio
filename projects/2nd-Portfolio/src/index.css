@@ -1,0 +1,201 @@
+/*
+  What this file does:
+  The global styles of the website: Tailwind setup, the theme colors (dark and light),
+  fonts, focus rings, the grain texture, and the "reduced motion" safety rule.
+  Tailwind v4 needs NO config file. The first line below is the whole setup.
+*/
+
+/* 1) Load Tailwind. This one line gives us all the Tailwind classes. */
+@import "tailwindcss";
+
+/*
+  2) Make Tailwind's "dark:" prefix follow our data-theme="dark" switch
+  (instead of the device setting). We may use it in later phases.
+*/
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  3) THE COLORS. They are CSS variables (a name that holds a value, like --c-bg).
+  The dark values are the default. When <html> has data-theme="light", the light values win.
+  Change a color here and the whole site follows.
+  The turquoise accent is used only for small highlights: borders, glows, active buttons.
+*/
+:root {
+  color-scheme: dark; /* makes scrollbars and form fields dark too */
+  --c-bg: #0a0a0a; /* page background */
+  --c-panel: #141414; /* cards and panels */
+  --c-text: #f5f5f5; /* main text */
+  --c-muted: #a3a3a3; /* softer text */
+  --c-border: #2a2a2a; /* thin lines */
+  --c-accent: #2dd4bf; /* turquoise */
+  --c-accent-contrast: #0a0a0a; /* text color to use ON the accent color */
+  --c-accent-glow: rgb(45 212 191 / 0.35); /* soft glow around accent things */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --c-bg: #f5f5f5;
+  --c-panel: #ffffff;
+  --c-text: #0a0a0a;
+  --c-muted: #525252;
+  --c-border: #d4d4d4;
+  /* A darker turquoise, so small text stays easy to read on a light page. */
+  --c-accent: #0f766e;
+  --c-accent-contrast: #ffffff;
+  --c-accent-glow: rgb(15 118 110 / 0.3);
+}
+
+/*
+  4) Give the variables names Tailwind understands.
+  After this, classes like bg-surface, bg-panel, text-ink, text-muted, border-line,
+  text-accent, bg-accent and text-accent-ink exist, and they switch with the theme.
+  "inline" means Tailwind uses var(--c-bg) directly, so the color can change while the page is open.
+*/
+@theme inline {
+  --color-surface: var(--c-bg);
+  --color-panel: var(--c-panel);
+  --color-ink: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-border);
+  --color-accent: var(--c-accent);
+  --color-accent-ink: var(--c-accent-contrast);
+
+  /* Fonts. The names after the first one are backups if the first font does not load. */
+  --font-display: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --shadow-glow: 0 0 24px var(--c-accent-glow);
+}
+
+/*
+  4b) Small animations. Writing --animate-NAME here creates the class animate-NAME.
+  "modal-in": the popup fades in and rises a little.
+  "caret": the blinking line after the typed text (it is on for half a second, off for half a second).
+  "equalizer": the bars of the music player go up and down (used when the real sound is not available).
+  They all stop for people who asked for less motion (see rule 7 below).
+*/
+@theme {
+  --animate-modal-in: modal-in 250ms ease-out;
+  --animate-caret: caret 1s steps(1) infinite;
+  --animate-equalizer: equalizer 1s ease-in-out infinite;
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* The equalizer bars: low, then tall, then low again. Each bar gets its own delay and speed in Equalizer.tsx. */
+  @keyframes equalizer {
+    0%,
+    100% {
+      transform: scaleY(0.2);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+}
+
+/* 5) Base styles: the starting look of plain HTML tags. */
+@layer base {
+  html {
+    scroll-behavior: smooth; /* smooth scrolling when the navbar links are used */
+    scrollbar-gutter: stable; /* keep room for the scrollbar, so the page does not jump when a popup locks the scroll */
+  }
+
+  body {
+    background-color: var(--c-bg);
+    color: var(--c-text);
+    font-family: var(--font-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* All headings: heavy, condensed, uppercase. Bebas Neue has only one weight, so we keep 400. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-weight: 400;
+  }
+
+  /* A clear turquoise ring when you move with the keyboard (Tab key). */
+  :focus-visible {
+    outline: 2px solid var(--c-accent);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--c-accent);
+    color: var(--c-accent-contrast);
+  }
+}
+
+/*
+  6) The soft color fade when you press the theme button.
+  The button adds the class "theme-transition" for a moment, then removes it.
+  Only people who did NOT ask for less motion get the fade.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition:
+      background-color 350ms ease,
+      color 350ms ease,
+      border-color 350ms ease,
+      fill 350ms ease,
+      stroke 350ms ease,
+      box-shadow 350ms ease !important;
+  }
+}
+
+/*
+  7) Reduced motion safety. Some people set "reduce motion" on their device
+  (it can make them dizzy). We respect it: animations and smooth scrolling are switched off.
+*/
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  8) Subtle grain texture over the whole page.
+  It is a tiny SVG noise picture, drawn very faintly. pointer-events: none means
+  clicks go straight through it, so it never blocks buttons.
+*/
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}

@@ -1,0 +1,11 @@
+{
+  // What this file does:
+  // It does not hold settings itself. It only points to the two files that do:
+  //   tsconfig.app.json  = settings for the website code (the "src" folder)
+  //   tsconfig.node.json = settings for vite.config.ts
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}

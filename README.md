@@ -12,7 +12,41 @@ Edit the training days, muscle groups, example exercises and mindset in `src/gym
 
 Drag or swipe the portrait, or activate the badge to flip it. The three aperture buttons return to the photo. Use the SFX key on the toolkit to enable shutter, key and slash sounds. Keys 1 through 9, 0 and minus select the eleven technologies while the pad is visible.
 
-The project catalog in `index.html` supplies the full demo and GitHub links. Both project modes use `src/ProjectShowcase.jsx`. Each inspector creates a scripts-only sandbox at `projects/<id>/index.html` on launch and removes it when stopped or closed. Preview state is temporary. Open the full demo to persist calculations or scores. Keep `projects/preview.js` in each demo so Escape works with focus inside the frame.
+## Add a project
+
+1. Put your website in a folder such as `projects/weather-app/`. Its starting page should be `index.html`.
+2. Add `<script src="../preview.js"></script>` before `</body>` in that page so Escape closes the preview.
+3. Open [src/projects.json](src/projects.json). Add a comma after the last project and paste this example before the final `]`. Change the details to match your project.
+
+```json
+{
+  "id": "weather-app",
+  "name": "Weather App",
+  "routeLabel": "Weather",
+  "category": "Utilities",
+  "description": "Check the weather in your city.",
+  "stack": ["HTML", "CSS", "JavaScript"],
+  "highlights": ["Search by city.", "See the current temperature."]
+}
+```
+
+4. Run `npm run build` in the main portfolio folder. Refresh the site and check both views.
+
+The ID must match the folder name exactly. Keep route labels short for phones. The list order controls the cards and driving stops. The category creates a filter automatically. The build also updates the links in the main `index.html`.
+
+For a screenshot, add `"cover": "cover.webp",` above the description and put the picture in your project folder. You can also set `entry` to a different starting file, `href` to a hosted demo, or `github` to another repository.
+
+### Projects that need a separate build
+
+Previews only allow scripts. Use browser-ready files with relative paths and bundle local JavaScript modules for the preview. Open the full demo to save progress.
+
+The ready-to-use demos for 2nd Portfolio, 3D Christmas Web and Driving Simulator are included. Only run these commands if you change their source code.
+
+```sh
+npm ci --prefix projects/2nd-Portfolio
+node build-demos.mjs
+npm run build
+```
 
 The embedded Quintet edition is adapted from [RenzMaxs/quintet at 356ea5e](https://github.com/RenzMaxs/quintet/tree/356ea5ea7400f0ac48072f0b5627afacd08966be). It uses local WebP photos and leaves audio to the portfolio deck. The full demo still opens the original site.
 

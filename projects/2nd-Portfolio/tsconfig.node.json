@@ -1,0 +1,23 @@
+{
+  // What this file does:
+  // Settings for TypeScript for vite.config.ts only.
+  // That file runs in Node.js (on your computer), not in the browser, so the settings are a bit different.
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+
+    // Types for Node.js (comes from the @types/node library).
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "isolatedModules": true,
+    "noEmit": true,
+
+    "strict": true
+  },
+  "include": ["vite.config.ts"]
+}

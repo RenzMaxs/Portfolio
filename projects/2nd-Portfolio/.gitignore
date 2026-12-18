@@ -1,0 +1,14 @@
+# What this file does:
+# Lists the files and folders that Git should NOT upload to GitHub.
+
+# The libraries npm downloads (big, and can be re-created with "npm install")
+node_modules
+
+# The built website (re-created with "npm run build")
+dist
+
+# Small helper files
+*.local
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
